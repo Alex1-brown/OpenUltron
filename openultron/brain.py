@@ -5,6 +5,7 @@ from datetime import datetime
 from .neural import TinyIntentModel
 from .reasoning import make_plan
 from .skills import SkillManager
+from .local_llm import LocalLLM
 
 OPS = {
     ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
@@ -41,6 +42,7 @@ class OpenUltronBrain:
         self.memory = memory
         self.model = TinyIntentModel()
         self.skills = SkillManager()
+        self.local_llm = LocalLLM()
         self.model.train_defaults()
 
     def respond(self, message):
@@ -81,9 +83,15 @@ class OpenUltronBrain:
         elif intent == "greeting":
             answer = "Здравствуйте. Я работаю локально. Напишите «помощь»."
         else:
-            answer = ("Пока не могу надёжно ответить на свободный вопрос. "
-                      "Можно обучить распознаванию намерения командой "
-                      "«обучить: метка | пример». Допустимые метки: "
-                      "greeting, help, time, calculate.")
+            try:
+                answer = self.local_llm.generate(message)
+            except FileNotFoundError:
+                answer = ("Пока не могу надёжно ответить на свободный вопрос: "
+                          "локальная языковая модель ещё не установлена. "
+                          "Можно обучить распознаванию намерения командой "
+                          "«обучить: метка | пример». Допустимые метки: "
+                          "greeting, help, time, calculate.")
+            except Exception as exc:
+                answer = f"Локальная языковая модель не запустилась: {exc}"
         self.memory.remember("assistant", answer)
         return answer
