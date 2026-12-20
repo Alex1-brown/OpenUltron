@@ -55,6 +55,10 @@ The same script can run on a local computer, Google Colab, or Kaggle Notebook. T
 
 A separate Kaggle workflow is available in [cloud_training/README.md](cloud_training/README.md), with a ready-to-import notebook at [cloud_training/OpenUltron_Kaggle_LoRA.ipynb](cloud_training/OpenUltron_Kaggle_LoRA.ipynb). It fine-tunes Qwen2.5-0.5B-Instruct using LoRA. This is an experimental adapter only; it does not yet change the desktop assistant. The base model is still required to use the adapter. Review the model card and license before redistribution.
 
+## Optional offline language model
+
+The cloud LoRA training workflow is separate from the desktop prototype. For local inference, place the complete base model files in `openultron/models/base/` and the trained adapter output in `openultron/models/adapter/`. Install the optional packages from `openultron/local_model_requirements.txt` first. The runtime uses `local_files_only=True`: it does not download weights or contact a model service. Without both model folders, the existing lightweight assistant continues to work as before. The base model is required in addition to the adapter.
+
 ## Safety and scope
 
 The skill generator creates draft files only. Static checks are not a secure sandbox, so untrusted generated code must not be executed. OpenUltron is an early hybrid prototype, not a self-aware system or a ChatGPT-level LLM. Its current model learns a small set of intent labels from examples; it does not learn broad world knowledge or generate fluent open-ended answers.
