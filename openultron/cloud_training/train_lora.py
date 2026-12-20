@@ -52,6 +52,8 @@ def normalize_record(item, line_number):
 
     if not any(m["role"] == "user" for m in cleaned):
         raise ValueError(f"Line {line_number}: at least one user message is required")
+    if cleaned[-1]["role"] != "assistant":
+        raise ValueError(f"Line {line_number}: the final message must be an assistant answer")
     if not any(m["role"] == "assistant" for m in cleaned):
         raise ValueError(f"Line {line_number}: at least one assistant answer is required")
     if not any(m["role"] == "system" for m in cleaned):
@@ -101,7 +103,7 @@ def main():
     from transformers import (
         AutoModelForCausalLM,
         AutoTokenizer,
-        DataCollatorForLanguageModeling,
+        DataCollatorForSeq2Seq,
         Trainer,
         TrainingArguments,
     )
@@ -115,15 +117,29 @@ def main():
     dataset = Dataset.from_list([{"messages": row} for row in records])
 
     def tokenize_batch(batch):
-        texts = [
-            tokenizer.apply_chat_template(
-                messages, tokenize=False, add_generation_prompt=False
+        input_rows, attention_rows, label_rows = [], [], []
+        for messages in batch["messages"]:
+            prompt_ids = tokenizer.apply_chat_template(
+                messages[:-1], tokenize=True, add_generation_prompt=True
             )
-            for messages in batch["messages"]
-        ]
-        return tokenizer(
-            texts, truncation=True, max_length=args.max_length, padding=False
-        )
+            full_ids = tokenizer.apply_chat_template(
+                messages, tokenize=True, add_generation_prompt=False
+            )
+            full_ids = full_ids[:args.max_length]
+            if len(prompt_ids) >= len(full_ids):
+                raise ValueError(
+                    "An example has no assistant tokens after truncation. "
+                    "Shorten its prompt or increase --max-length."
+                )
+            labels = ([-100] * min(len(prompt_ids), len(full_ids))) + full_ids[len(prompt_ids):]
+            input_rows.append(full_ids)
+            attention_rows.append([1] * len(full_ids))
+            label_rows.append(labels)
+        return {
+            "input_ids": input_rows,
+            "attention_mask": attention_rows,
+            "labels": label_rows,
+        }
 
     tokenized = dataset.map(
         tokenize_batch, batched=True, remove_columns=dataset.column_names
@@ -172,7 +188,9 @@ def main():
         model=model,
         args=training_args,
         train_dataset=tokenized,
-        data_collator=DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False),
+        data_collator=DataCollatorForSeq2Seq(
+            tokenizer=tokenizer, model=model, padding=True, label_pad_token_id=-100
+        ),
     )
     trainer.train()
 
