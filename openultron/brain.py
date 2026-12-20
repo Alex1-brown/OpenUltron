@@ -84,14 +84,15 @@ class OpenUltronBrain:
             answer = "Здравствуйте. Я работаю локально. Напишите «помощь»."
         else:
             try:
-                answer = self.local_llm.generate(message)
+                history = self.memory.get_recent_history(limit=8, exclude_latest=True)
+                answer = self.local_llm.generate(message, history=history)
             except FileNotFoundError:
                 answer = ("Пока не могу надёжно ответить на свободный вопрос: "
                           "локальная языковая модель ещё не установлена. "
                           "Можно обучить распознаванию намерения командой "
                           "«обучить: метка | пример». Допустимые метки: "
                           "greeting, help, time, calculate.")
-            except Exception as exc:
-                answer = f"Локальная языковая модель не запустилась: {exc}"
+            except Exception:
+                answer = "Локальная языковая модель не запустилась. Проверьте локальные файлы модели и журнал ошибок."
         self.memory.remember("assistant", answer)
         return answer
