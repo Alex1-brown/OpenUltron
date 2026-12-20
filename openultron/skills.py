@@ -1,13 +1,20 @@
 """Guarded skill drafts. Generated Python is never auto-enabled or auto-run."""
 import ast
+import hashlib
 import json
 from pathlib import Path
 import re
 
 ROOT = Path.home() / ".openultron"
 DRAFTS = ROOT / "skill_drafts"
-FORBIDDEN_NAMES = {"eval", "exec", "compile", "__import__", "open", "input"}
-FORBIDDEN_IMPORTS = {"os", "sys", "subprocess", "socket", "ctypes", "shutil", "pathlib"}
+FORBIDDEN_NAMES = {
+    "eval", "exec", "compile", "__import__", "open", "input",
+    "getattr", "setattr", "delattr", "globals", "locals", "vars",
+}
+FORBIDDEN_IMPORTS = {
+    "os", "sys", "subprocess", "socket", "ctypes", "shutil", "pathlib",
+    "builtins", "importlib", "runpy", "multiprocessing", "tempfile",
+}
 
 
 class SkillManager:
@@ -15,7 +22,9 @@ class SkillManager:
         DRAFTS.mkdir(parents=True, exist_ok=True)
 
     def propose(self, description):
-        slug = re.sub(r"[^a-z0-9_]+", "_", description.lower()).strip("_")[:32] or "new_skill"
+        slug = re.sub(r"[^a-z0-9_]+", "_", description.lower()).strip("_")[:24] or "skill"
+        suffix = hashlib.sha256(description.encode("utf-8")).hexdigest()[:8]
+        slug = f"{slug}_{suffix}"
         path = DRAFTS / f"{slug}.py"
         if path.exists():
             return f"Черновик уже существует: {path}"
@@ -46,6 +55,8 @@ class SkillManager:
                     return "ОТКЛОНЕНО: запрещённый импорт"
             if isinstance(node, ast.Name) and node.id in FORBIDDEN_NAMES:
                 return f"ОТКЛОНЕНО: запрещённое имя {node.id}"
+            if isinstance(node, ast.Attribute) and node.attr in FORBIDDEN_NAMES:
+                return f"ОТКЛОНЕНО: запрещённый атрибут {node.attr}"
             if isinstance(node, ast.Attribute) and node.attr.startswith("__"):
                 return "ОТКЛОНЕНО: доступ к dunder-атрибуту"
         return "ПРОЙДЕНА базовая статическая проверка (не гарантия безопасности)"
