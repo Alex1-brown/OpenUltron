@@ -75,7 +75,7 @@ jobs:
       - name: Smoke test packaged executable and bundled model
         shell: pwsh
         run: |
-          $output = "Объясни коротко: сколько будет 2 плюс 2?" | & "dist/OpenUltron/OpenUltron.exe"
+          $output = "Напиши короткое предложение о природе." | & "dist/OpenUltron/OpenUltron.exe"
           $output | Write-Output
           if ($LASTEXITCODE -ne 0) { throw "Packaged executable failed to start" }
           if (($output -join "`n") -match "не установлена|не запустилась|Traceback") { throw "Bundled local model did not start correctly" }
