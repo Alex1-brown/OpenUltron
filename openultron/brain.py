@@ -15,6 +15,8 @@ OPS = {
 
 
 def safe_calculate(expression):
+    if not isinstance(expression, str) or len(expression) > 200:
+        raise ValueError("Выражение слишком длинное")
     tree = ast.parse(expression, mode="eval")
     def visit(node, depth=0):
         if depth > 20:
@@ -22,10 +24,14 @@ def safe_calculate(expression):
         if isinstance(node, ast.Expression):
             return visit(node.body, depth + 1)
         if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+            if abs(node.value) > 1e12:
+                raise ValueError("Числовая константа слишком велика")
             return node.value
         if isinstance(node, ast.BinOp) and type(node.op) in OPS:
             left, right = visit(node.left, depth + 1), visit(node.right, depth + 1)
-            if isinstance(node.op, ast.Pow) and abs(right) > 8:
+            if abs(left) > 1e50 or abs(right) > 1e50:
+                raise ValueError("Операнд слишком велик")
+            if isinstance(node.op, ast.Pow) and (abs(right) > 8 or abs(left) > 1e6):
                 raise ValueError("Слишком большая степень")
             value = OPS[type(node.op)](left, right)
             if isinstance(value, (int, float)) and abs(value) > 1e100:
