@@ -1,0 +1,7 @@
+# Optional dependencies for offline Qwen + LoRA inference.
+# Install only after placing model files locally.
+torch
+transformers==4.48.3
+peft==0.14.0
+accelerate==1.2.1
+safetensors
