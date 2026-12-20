@@ -47,15 +47,21 @@ class OpenUltronBrain:
         self.memory.remember("user", message)
         intent = self.model.predict(message)
         low = message.lower().strip()
-        if intent == "help" or low in {"help", "помощь", "что ты умеешь"}:
-            answer = ("Я умею: простые вычисления (например: 12*(4+3)), "
-                      "показывать дату/время, сохранять заметки командой "
-                      "«заметка: текст», искать их командой «заметки», "
-                      "показывать план задачи и готовить черновики навыков. "
-                      "Это ранний прототип, не полноценная LLM.")
+        if low.startswith(("обучить:", "учить:", "train:")):
+            try:
+                label, example = message.split(":", 1)[1].split("|", 1)
+                self.model.learn_example(example.strip(), label.strip().lower())
+                answer = f"Пример добавлен к метке «{label.strip()}» и сохранён на диске. Проверка: {self.model.predict(example.strip())}."
+            except ValueError as exc:
+                answer = f"Формат: обучить: greeting | добрый вечер. {exc}"
+        elif intent == "help" or low in {"help", "помощь", "что ты умеешь"}:
+            answer = ("Я умею: вычисления (12*(4+3)), время, заметки "
+                      "(«заметка: текст», «заметки»), планы («план: задача»), "
+                      "черновики навыков («навык: описание») и обучение "
+                      "(«обучить: greeting | добрый вечер»). "
+                      "Это компактный прототип, не полноценная LLM.")
         elif low.startswith(("заметка:", "note:")):
-            note = message.split(":", 1)[1].strip()
-            self.memory.add_note(note)
+            self.memory.add_note(message.split(":", 1)[1].strip())
             answer = "Заметка сохранена локально."
         elif low in {"заметки", "notes"}:
             notes = self.memory.get_notes()
@@ -76,7 +82,8 @@ class OpenUltronBrain:
             answer = "Здравствуйте. Я работаю локально. Напишите «помощь»."
         else:
             answer = ("Пока не могу надёжно ответить на свободный вопрос. "
-                      "Мой компактный языковой классификатор распознаёт только ограниченный набор намерений. "
-                      "Можно попросить вычисление, заметку, время или план.")
+                      "Можно обучить распознаванию намерения командой "
+                      "«обучить: метка | пример». Допустимые метки: "
+                      "greeting, help, time, calculate.")
         self.memory.remember("assistant", answer)
         return answer
