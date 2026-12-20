@@ -3,8 +3,16 @@ name: Build OpenUltron Windows Offline Package
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+    paths:
+      - "openultron/**"
+      - "main.py"
+      - ".github/workflows/build-windows.yml"
     tags:
       - "v*"
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -21,10 +29,15 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install transformers==4.48.3 accelerate==1.2.1 safetensors pyinstaller huggingface_hub
-      - name: Download the pinned-size base instruction model
+      - name: Restore cached Qwen model
+        uses: actions/cache@v4
+        with:
+          path: models/base
+          key: qwen2.5-0.5b-instruct-7ae557604adf67be50417f59c2c2f167def9a775
+      - name: Download the pinned base instruction model
         shell: pwsh
         run: |
-          python -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='Qwen/Qwen2.5-0.5B-Instruct', local_dir='models/base', allow_patterns=['LICENSE','config.json','generation_config.json','model.safetensors','tokenizer.json','tokenizer_config.json','merges.txt','vocab.json','special_tokens_map.json'])"
+          python -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='Qwen/Qwen2.5-0.5B-Instruct', revision='7ae557604adf67be50417f59c2c2f167def9a775', local_dir='models/base', allow_patterns=['LICENSE','config.json','generation_config.json','model.safetensors','tokenizer.json','tokenizer_config.json','merges.txt','vocab.json','special_tokens_map.json'])"
       - name: Verify model files
         shell: pwsh
         run: |
