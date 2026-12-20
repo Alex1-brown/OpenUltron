@@ -56,7 +56,7 @@ jobs:
       - name: Build Windows application
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onedir --name OpenUltron --console --collect-all torch --collect-all transformers --collect-all tokenizers --collect-all safetensors main.py
+          python -m PyInstaller --noconfirm --clean --onedir --name OpenUltron --console --collect-all torch --collect-all transformers --collect-all tokenizers --collect-all safetensors --collect-all accelerate --collect-all huggingface_hub main.py
           New-Item -ItemType Directory -Force -Path "dist/OpenUltron/models/base" | Out-Null
           Copy-Item "models/base/*" "dist/OpenUltron/models/base/" -Recurse -Force
           Copy-Item "README.md" "dist/OpenUltron/README-Project.md"
@@ -75,7 +75,7 @@ jobs:
       - name: Smoke test packaged executable and bundled model
         shell: pwsh
         run: |
-          $output = "Напиши короткое предложение о природе." | & "dist/OpenUltron/OpenUltron.exe"
+          $output = "Write one short sentence about nature." | & "dist/OpenUltron/OpenUltron.exe"
           $output | Write-Output
           if ($LASTEXITCODE -ne 0) { throw "Packaged executable failed to start" }
           if (($output -join "`n") -match "не установлена|не запустилась|Traceback") { throw "Bundled local model did not start correctly" }
