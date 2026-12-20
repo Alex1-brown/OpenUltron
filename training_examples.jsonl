@@ -1,0 +1,12 @@
+{"text":"доброе утро","label":"greeting"}
+{"text":"добрый вечер","label":"greeting"}
+{"text":"здравствуй, помощник","label":"greeting"}
+{"text":"покажи команды","label":"help"}
+{"text":"что ты можешь делать","label":"help"}
+{"text":"список возможностей","label":"help"}
+{"text":"скажи текущее время","label":"time"}
+{"text":"какая сегодня дата","label":"time"}
+{"text":"узнай время на компьютере","label":"time"}
+{"text":"вычисли 18 плюс 7","label":"calculate"}
+{"text":"посчитай 12 умножить на 4","label":"calculate"}
+{"text":"сколько будет 100 разделить на 5","label":"calculate"}
