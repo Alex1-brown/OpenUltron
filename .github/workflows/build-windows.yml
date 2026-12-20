@@ -1,0 +1,29 @@
+name: Build Windows ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build executable
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller
+          pyinstaller --noconfirm --clean --name OpenUltron --console --onefile main.py
+      - name: Package
+        run: |
+          Compress-Archive -Path dist/OpenUltron.exe -DestinationPath OpenUltron-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenUltron-Windows
+          path: OpenUltron-Windows.zip
+          if-no-files-found: error
