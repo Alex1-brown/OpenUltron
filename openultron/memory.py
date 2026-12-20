@@ -29,5 +29,19 @@ class Memory:
         rows = self.db.execute("SELECT content FROM notes ORDER BY id DESC LIMIT 50").fetchall()
         return [row[0] for row in rows]
 
+    def get_recent_history(self, limit=8, exclude_latest=False):
+        """Return recent conversation turns in chronological order."""
+        limit = max(0, min(int(limit), 50))
+        if not limit:
+            return []
+        rows = self.db.execute(
+            "SELECT role, content FROM history ORDER BY id DESC LIMIT ?",
+            (limit + (1 if exclude_latest else 0),),
+        ).fetchall()
+        rows.reverse()
+        if exclude_latest and rows:
+            rows = rows[:-1]
+        return [{"role": role, "content": content} for role, content in rows]
+
     def close(self):
         self.db.close()
