@@ -2,12 +2,14 @@ name: Build OpenUltron Windows Offline Package
 
 on:
   workflow_dispatch:
-  push:
+  pull_request:
     branches: [main]
     paths:
       - "openultron/**"
       - "main.py"
+      - "README.md"
       - ".github/workflows/build-windows.yml"
+  push:
     tags:
       - "v*"
 
