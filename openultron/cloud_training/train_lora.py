@@ -61,6 +61,21 @@ def normalize_record(item, line_number):
     return cleaned
 
 
+def make_response_labels(prompt_ids, full_ids):
+    """Mask prompt tokens and train only on the assistant response."""
+    if len(prompt_ids) >= len(full_ids):
+        raise ValueError(
+            "An example has no assistant tokens after truncation. "
+            "Shorten its prompt or increase --max-length."
+        )
+    if full_ids[:len(prompt_ids)] != prompt_ids:
+        raise ValueError(
+            "Prompt tokens are not a prefix of the full conversation. "
+            "Check the tokenizer chat template and message formatting."
+        )
+    return ([-100] * len(prompt_ids)) + full_ids[len(prompt_ids):]
+
+
 def load_jsonl(path):
     records = []
     for line_number, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
@@ -89,6 +104,11 @@ def main():
     parser.add_argument("--allow-small-dataset", action="store_true",
                         help="Allow fewer than 20 examples (only for pipeline smoke tests)")
     args = parser.parse_args()
+
+    if args.epochs <= 0 or args.batch_size <= 0:
+        raise SystemExit("--epochs and --batch-size must be greater than zero")
+    if args.gradient_accumulation_steps <= 0 or args.max_length <= 0:
+        raise SystemExit("--gradient-accumulation-steps and --max-length must be greater than zero")
 
     records = load_jsonl(args.data)
     if len(records) < 20 and not args.allow_small_dataset:
@@ -126,12 +146,7 @@ def main():
                 messages, tokenize=True, add_generation_prompt=False
             )
             full_ids = full_ids[:args.max_length]
-            if len(prompt_ids) >= len(full_ids):
-                raise ValueError(
-                    "An example has no assistant tokens after truncation. "
-                    "Shorten its prompt or increase --max-length."
-                )
-            labels = ([-100] * min(len(prompt_ids), len(full_ids))) + full_ids[len(prompt_ids):]
+            labels = make_response_labels(prompt_ids, full_ids)
             input_rows.append(full_ids)
             attention_rows.append([1] * len(full_ids))
             label_rows.append(labels)
