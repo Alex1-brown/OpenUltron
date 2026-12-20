@@ -39,6 +39,8 @@ class OpenUltronTests(unittest.TestCase):
 
     def test_skill_guard(self):
         self.assertIn("ОТКЛОНЕНО", SkillManager.check_source("import os"))
+        self.assertIn("ОТКЛОНЕНО", SkillManager.check_source("import builtins"))
+        self.assertIn("ОТКЛОНЕНО", SkillManager.check_source("builtins.open('x')"))
 
 
 if __name__ == "__main__":
