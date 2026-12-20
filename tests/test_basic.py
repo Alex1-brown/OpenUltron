@@ -10,6 +10,14 @@ class OpenUltronTests(unittest.TestCase):
     def test_calculator(self):
         self.assertEqual(safe_calculate("2 + 3 * 4"), 14)
 
+    def test_calculator_rejects_oversized_expression(self):
+        with self.assertRaises(ValueError):
+            safe_calculate("9" * 201)
+
+    def test_calculator_rejects_extreme_power(self):
+        with self.assertRaises(ValueError):
+            safe_calculate("1000001 ** 8")
+
     def test_rejects_python_calls(self):
         with self.assertRaises(Exception):
             safe_calculate("__import__('os').system('whoami')")
