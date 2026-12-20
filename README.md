@@ -46,7 +46,7 @@ Create a UTF-8 JSONL file with one record per line:
 Then run:
 
 ```bash
-python -m training.train_intents training/examples.jsonl
+python train_intents.py training_examples.jsonl
 ```
 
 The same script can run on a local computer, Google Colab, or Kaggle Notebook. This current model is CPU-friendly; a cloud GPU is not needed. Cloud notebooks are useful for experiments with larger datasets or future neural-network versions, but their free compute quotas and availability can change. Do not upload private conversations or personal data to public notebooks.
