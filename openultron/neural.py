@@ -1,6 +1,7 @@
-"""Tiny online intent classifier; pure Python, no pretrained model."""
-import math
+"""Tiny trainable intent classifier. Pure Python; weights persist as JSON."""
+import json
 import re
+from pathlib import Path
 
 LABELS = {
     "greeting": ["привет", "здравствуй", "hello", "добрый день"],
@@ -22,32 +23,75 @@ def features(text):
 
 
 class TinyIntentModel:
-    def __init__(self):
+    def __init__(self, weights_path=None):
+        self.weights_path = Path(weights_path) if weights_path else Path.home() / ".openultron" / "model_weights.json"
         self.weights = {label: {} for label in LABELS}
+        self.load()
 
     def train_defaults(self):
+        if any(self.weights.values()):
+            return
         for label, examples in LABELS.items():
             for text in examples:
                 self._learn(text, label, 1.0)
-        # Negative examples reduce common false positives.
         for text in ["пока", "не знаю", "расскажи историю", "почему небо синее"]:
             for label in LABELS:
                 self._learn(text, label, -0.08)
+        self.save()
 
     def _learn(self, text, label, rate):
+        if label not in self.weights:
+            raise ValueError("Неизвестная метка. Допустимые: " + ", ".join(self.weights))
         for key, value in features(text).items():
             weights = self.weights[label]
             weights[key] = weights.get(key, 0.0) + rate * value
 
     def predict(self, text):
         vec = features(text)
-        scores = {}
-        for label, weights in self.weights.items():
-            scores[label] = sum(weights.get(k, 0.0) * v for k, v in vec.items())
+        scores = {
+            label: sum(weights.get(k, 0.0) * v for k, v in vec.items())
+            for label, weights in self.weights.items()
+        }
         best = max(scores, key=scores.get)
         return best if scores[best] > 0.25 else "unknown"
 
     def learn_example(self, text, label):
-        if label not in self.weights:
-            raise ValueError("Неизвестное намерение")
-        self._learn(text, label, 0.2)
+        self._learn(text, label, 0.35)
+        self.save()
+
+    def save(self):
+        self.weights_path.parent.mkdir(parents=True, exist_ok=True)
+        self.weights_path.write_text(
+            json.dumps(self.weights, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+
+    def load(self):
+        if not self.weights_path.exists():
+            return
+        try:
+            data = json.loads(self.weights_path.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                for label in self.weights:
+                    values = data.get(label, {})
+                    if isinstance(values, dict):
+                        self.weights[label] = {
+                            str(k): float(v) for k, v in values.items()
+                            if isinstance(v, (int, float))
+                        }
+        except (OSError, ValueError, TypeError):
+            # A damaged model file is ignored; defaults can be trained again.
+            self.weights = {label: {} for label in LABELS}
+
+    def train_jsonl(self, path):
+        count = 0
+        for line_number, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip():
+                continue
+            item = json.loads(line)
+            text, label = item.get("text"), item.get("label")
+            if not isinstance(text, str) or not text.strip() or label not in self.weights:
+                raise ValueError(f"Неверная обучающая запись, строка {line_number}")
+            self._learn(text, label, 0.35)
+            count += 1
+        self.save()
+        return count
