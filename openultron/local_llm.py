@@ -63,7 +63,7 @@ class LocalLLM:
         self._tokenizer = tokenizer
         self._model = model
 
-    def generate(self, message, max_new_tokens=256):
+    def generate(self, message, max_new_tokens=256, history=None):
         if not isinstance(message, str) or not message.strip():
             raise ValueError("Сообщение не должно быть пустым.")
         if not 1 <= max_new_tokens <= 1024:
@@ -72,16 +72,27 @@ class LocalLLM:
         self._load()
         import torch
 
-        messages = [
-            {
-                "role": "system",
-                "content": (
-                    "You are OpenUltron, a precise assistant. "
-                    "Answer in the user's language. Do not invent facts."
-                ),
-            },
-            {"role": "user", "content": message.strip()},
-        ]
+        messages = [{
+            "role": "system",
+            "content": (
+                "You are OpenUltron, a precise assistant. "
+                "Answer in the user's language. Do not invent facts. "
+                "If information is uncertain, say so."
+            ),
+        }]
+        if history is not None:
+            if not isinstance(history, list):
+                raise ValueError("history must be a list of chat messages")
+            for turn in history[-8:]:
+                if (isinstance(turn, dict)
+                        and turn.get("role") in {"user", "assistant"}
+                        and isinstance(turn.get("content"), str)
+                        and turn["content"].strip()):
+                    messages.append({
+                        "role": turn["role"],
+                        "content": turn["content"].strip()[:4000],
+                    })
+        messages.append({"role": "user", "content": message.strip()})
         input_ids = self._tokenizer.apply_chat_template(
             messages, tokenize=True, add_generation_prompt=True,
             return_tensors="pt",
