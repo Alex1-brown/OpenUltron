@@ -62,10 +62,22 @@ class OpenUltronBrain:
                 answer = f"Пример добавлен к метке «{label.strip()}» и сохранён на диске. Проверка: {self.model.predict(example.strip())}."
             except ValueError as exc:
                 answer = f"Формат: обучить: greeting | добрый вечер. {exc}"
+        elif low in {"статус", "status"}:
+            model_state = (
+                "файлы локальной LLM найдены"
+                if self.local_llm.is_configured
+                else "файлы локальной LLM не найдены"
+            )
+            answer = (
+                "Статус OpenUltron: работает.\\n"
+                f"Языковая модель: {model_state}.\\n"
+                "Память: локальная SQLite.\\n"
+                "Облачные API: не используются."
+            )
         elif intent == "help" or low in {"help", "помощь", "что ты умеешь"}:
             answer = ("Я умею: вычисления (12*(4+3)), время, заметки "
                       "(«заметка: текст», «заметки»), планы («план: задача»), "
-                      "черновики навыков («навык: описание») и обучение "
+                      "черновики навыков («навык: описание»), статус («статус») и обучение "
                       "(«обучить: greeting | добрый вечер»). "
                       "Это компактный прототип, не полноценная LLM.")
         elif low.startswith(("заметка:", "note:")):
