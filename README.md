@@ -51,6 +51,10 @@ python train_intents.py training_examples.jsonl
 
 The same script can run on a local computer, Google Colab, or Kaggle Notebook. This current model is CPU-friendly; a cloud GPU is not needed. Cloud notebooks are useful for experiments with larger datasets or future neural-network versions, but their free compute quotas and availability can change. Do not upload private conversations or personal data to public notebooks.
 
+## Cloud language-model training (optional)
+
+A separate Kaggle workflow is available in [cloud_training/README.md](cloud_training/README.md), with a ready-to-import notebook at [cloud_training/OpenUltron_Kaggle_LoRA.ipynb](cloud_training/OpenUltron_Kaggle_LoRA.ipynb). It fine-tunes Qwen2.5-0.5B-Instruct using LoRA. This is an experimental adapter only; it does not yet change the desktop assistant. The base model is still required to use the adapter. Review the model card and license before redistribution.
+
 ## Safety and scope
 
 The skill generator creates draft files only. Static checks are not a secure sandbox, so untrusted generated code must not be executed. OpenUltron is an early hybrid prototype, not a self-aware system or a ChatGPT-level LLM. Its current model learns a small set of intent labels from examples; it does not learn broad world knowledge or generate fluent open-ended answers.
