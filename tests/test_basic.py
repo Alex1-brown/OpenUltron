@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 from openultron.brain import safe_calculate
 from openultron.neural import TinyIntentModel
 from openultron.skills import SkillManager
@@ -12,10 +14,20 @@ class OpenUltronTests(unittest.TestCase):
         with self.assertRaises(Exception):
             safe_calculate("__import__('os').system('whoami')")
 
-    def test_intent_model(self):
-        model = TinyIntentModel()
-        model.train_defaults()
-        self.assertEqual(model.predict("привет"), "greeting")
+    def test_model_learning_persists(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "weights.json"
+            model = TinyIntentModel(path)
+            model.train_defaults()
+            model.learn_example("добрый вечер", "greeting")
+            restored = TinyIntentModel(path)
+            self.assertEqual(restored.predict("добрый вечер"), "greeting")
+
+    def test_unknown_label_rejected(self):
+        with tempfile.TemporaryDirectory() as folder:
+            model = TinyIntentModel(Path(folder) / "weights.json")
+            with self.assertRaises(ValueError):
+                model.learn_example("пример", "unknown_label")
 
     def test_skill_guard(self):
         self.assertIn("ОТКЛОНЕНО", SkillManager.check_source("import os"))
