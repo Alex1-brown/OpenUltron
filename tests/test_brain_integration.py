@@ -16,6 +16,10 @@ class UnknownIntentModel:
 
 
 class MissingLocalLLM:
+    @property
+    def is_configured(self):
+        return False
+
     def generate(self, message, history=None):
         raise FileNotFoundError("model files are absent")
 
@@ -42,6 +46,15 @@ class BrainIntegrationTests(unittest.TestCase):
         ).fetchall()
         self.assertEqual(rows[0], ("user", "Объясни, что такое гравитация"))
         self.assertEqual(rows[1], ("assistant", answer))
+
+    def test_status_reports_offline_model_configuration(self):
+        with patch("openultron.brain.TinyIntentModel", UnknownIntentModel), patch(
+            "openultron.brain.LocalLLM", MissingLocalLLM
+        ):
+            brain = OpenUltronBrain(self.memory)
+            answer = brain.respond("статус")
+        self.assertIn("файлы локальной LLM не найдены", answer)
+        self.assertIn("Облачные API: не используются", answer)
 
     def test_memory_returns_recent_turns_in_order_and_excludes_current(self):
         self.memory.remember("user", "first")
