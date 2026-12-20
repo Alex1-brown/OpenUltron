@@ -1,4 +1,4 @@
-"""Optional offline inference with a locally stored base model and LoRA adapter.
+"""Offline inference with a local base model and an optional LoRA adapter.
 
 This module never downloads model files. All model loading is explicitly local-only.
 """
@@ -28,7 +28,7 @@ class LocalLLM:
         if not self.is_configured:
             raise FileNotFoundError(
                 "Локальная модель не найдена. Нужны файлы базовой модели в "
-                "models/base и LoRA-адаптер в models/adapter."
+                "models/base. LoRA-адаптер в models/adapter необязателен."
             )
 
         try:
