@@ -16,7 +16,7 @@ class UnknownIntentModel:
 
 
 class MissingLocalLLM:
-    def generate(self, message):
+    def generate(self, message, history=None):
         raise FileNotFoundError("model files are absent")
 
 
@@ -42,6 +42,18 @@ class BrainIntegrationTests(unittest.TestCase):
         ).fetchall()
         self.assertEqual(rows[0], ("user", "Объясни, что такое гравитация"))
         self.assertEqual(rows[1], ("assistant", answer))
+
+    def test_memory_returns_recent_turns_in_order_and_excludes_current(self):
+        self.memory.remember("user", "first")
+        self.memory.remember("assistant", "second")
+        self.memory.remember("user", "current")
+        self.assertEqual(
+            self.memory.get_recent_history(limit=8, exclude_latest=True),
+            [
+                {"role": "user", "content": "first"},
+                {"role": "assistant", "content": "second"},
+            ],
+        )
 
     def test_builtin_command_still_works_without_local_model(self):
         with patch("openultron.brain.TinyIntentModel", UnknownIntentModel), patch(
