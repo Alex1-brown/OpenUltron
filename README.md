@@ -57,7 +57,7 @@ A separate Kaggle workflow is available in [cloud_training/README.md](cloud_trai
 
 ## Optional offline language model
 
-The cloud LoRA training workflow is separate from the desktop prototype. For local inference, place the complete base model files in `openultron/models/base/` and the trained adapter output in `openultron/models/adapter/`. Install the optional packages from `openultron/local_model_requirements.txt` first. The runtime uses `local_files_only=True`: it does not download weights or contact a model service. Without both model folders, the existing lightweight assistant continues to work as before. The base model is required in addition to the adapter.
+The cloud LoRA training workflow is separate from the desktop prototype. For local inference, place the complete Qwen2.5-0.5B-Instruct files in `openultron/models/base/`. A LoRA adapter in `openultron/models/adapter/` is optional; the base instruction model can run without fine-tuning. The runtime uses `local_files_only=True`: it does not download weights or contact a model service. Without the base model, the lightweight command assistant continues to work as before.
 
 ## Safety and scope
 
