@@ -15,10 +15,7 @@ class LocalLLM:
 
     @property
     def is_configured(self):
-        return (
-            (self.base_model_dir / "config.json").is_file()
-            and (self.adapter_dir / "adapter_config.json").is_file()
-        )
+        return (self.base_model_dir / "config.json").is_file()
 
     def _load(self):
         if self._model is not None:
@@ -31,7 +28,6 @@ class LocalLLM:
 
         try:
             import torch
-            from peft import PeftModel
             from transformers import AutoModelForCausalLM, AutoTokenizer
         except ImportError as exc:
             raise RuntimeError(
@@ -56,9 +52,18 @@ class LocalLLM:
             local_files_only=True,
             torch_dtype=dtype,
         )
-        model = PeftModel.from_pretrained(
-            base, self.adapter_dir, local_files_only=True, is_trainable=False
-        )
+        if (self.adapter_dir / "adapter_config.json").is_file():
+            try:
+                from peft import PeftModel
+            except ImportError as exc:
+                raise RuntimeError(
+                    "Для LoRA-адаптера установите зависимости из "
+                    "openultron/local_model_requirements.txt."
+                ) from exc
+            base = PeftModel.from_pretrained(
+                base, self.adapter_dir, local_files_only=True, is_trainable=False
+            )
+        model = base
         model.eval()
         self._tokenizer = tokenizer
         self._model = model
