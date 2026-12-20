@@ -11,6 +11,12 @@ OpenUltron is an offline-first experimental desktop assistant built from small, 
 - Skill draft generator with basic static checks; drafts are never auto-executed.
 - Windows executable build through GitHub Actions.
 
+## Windows offline package
+
+The Windows build workflow creates a ZIP containing the application, CPU inference runtime, and Qwen2.5-0.5B-Instruct model files. It is intended for a one-time download followed by local use without a model download or paid API. The model is about 1 GB before packaging, so the ZIP is large. Extract the complete folder and run `OpenUltron.exe`; do not move the executable away from its `models` directory. The first model response can take longer while the weights load into RAM. The build workflow runs a real inference smoke test before publishing the package.
+
+The packaged model is the original instruction-tuned Qwen model, not a custom-trained OpenUltron model. LoRA fine-tuning remains optional and has not been performed by the build workflow.
+
 ## Run
 
 Requires Python 3.10+.
