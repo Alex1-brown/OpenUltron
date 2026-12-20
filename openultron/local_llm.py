@@ -3,11 +3,16 @@
 This module never downloads model files. All model loading is explicitly local-only.
 """
 from pathlib import Path
+import sys
 
 
 class LocalLLM:
     def __init__(self, base_model_dir=None, adapter_dir=None):
-        project_root = Path(__file__).resolve().parent.parent
+        project_root = (
+            Path(sys.executable).resolve().parent
+            if getattr(sys, "frozen", False)
+            else Path(__file__).resolve().parent.parent
+        )
         self.base_model_dir = Path(base_model_dir) if base_model_dir else project_root / "models" / "base"
         self.adapter_dir = Path(adapter_dir) if adapter_dir else project_root / "models" / "adapter"
         self._tokenizer = None
