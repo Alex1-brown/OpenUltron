@@ -63,7 +63,7 @@ class OpenUltronBrain:
         elif intent == "time":
             answer = datetime.now().astimezone().strftime("Локальное время компьютера: %Y-%m-%d %H:%M:%S %Z")
         elif intent == "calculate":
-            expr = re.sub(r"^(посчитай|вычисли|calculate)\\s*", "", message, flags=re.I)
+            expr = re.sub(r"^(посчитай|вычисли|calculate)\s*", "", message, flags=re.I)
             try:
                 answer = f"Результат: {safe_calculate(expr)}"
             except Exception as exc:
