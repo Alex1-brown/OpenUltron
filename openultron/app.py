@@ -6,6 +6,8 @@ def run():
     memory = Memory()
     brain = OpenUltronBrain(memory)
     print("OpenUltron 0.1 — offline hybrid assistant")
+    model_status = "файлы локальной LLM найдены" if brain.local_llm.is_configured else "локальная LLM не установлена"
+    print(f"Модель: {model_status}")
     print("Напишите «помощь» для списка возможностей. Выход: exit")
     try:
         while True:
