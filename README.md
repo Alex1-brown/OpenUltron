@@ -2,30 +2,55 @@
 
 OpenUltron is an offline-first experimental desktop assistant built from small, inspectable Python components.
 
-## Design
+## Current features
 
-- **Language layer:** a tiny trainable classifier implemented with the Python standard library. It is not a large language model and does not have ChatGPT-level language ability.
-- **Reasoning core:** intent routing, task decomposition, and deterministic tools.
-- **Memory:** local SQLite database.
-- **Skills:** declarative skill registry plus a guarded Python skill proposal workflow.
-- **Self-development:** drafts are reviewed and tested before activation. No automatic modification of the core.
-
-## Requirements
-
-- Python 3.10+
-- No third-party packages required for the initial version.
-- Internet is not required to run the application.
+- Small pure-Python intent classifier; no pretrained model download.
+- Persistent learned weights in `~/.openultron/model_weights.json`.
+- Local SQLite history and notes.
+- Calculator, local clock, simple task planner.
+- Skill draft generator with basic static checks; drafts are never auto-executed.
+- Windows executable build through GitHub Actions.
 
 ## Run
+
+Requires Python 3.10+.
 
 ```bash
 python main.py
 ```
 
-## Safety model
+## Teach the assistant
 
-Generated code is untrusted. The initial skill workflow performs static checks and executes tests in a separate Python process with a timeout and isolated interpreter flags. This is defense-in-depth, **not a hardened security sandbox**. Do not approve or run code from unknown sources. OpenUltron asks before performing actions that modify files or execute a skill.
+In the chat, use one example at a time:
 
-## Current scope
+```text
+обучить: greeting | добрый вечер
+обучить: help | покажи доступные команды
+обучить: time | скажи текущее время
+обучить: calculate | вычисли 45 умножить на 2
+```
 
-This is a practical prototype foundation, not a self-aware system or a general-purpose LLM. The small classifier can be trained locally from examples; its capabilities improve only within the data and algorithms provided.
+Supported labels: `greeting`, `help`, `time`, `calculate`. Training examples are saved locally and remain after restart. Add several varied examples per label. This is supervised intent classification, not training a general conversational language model. Poor or contradictory examples can reduce accuracy.
+
+## Train from a dataset
+
+Create a UTF-8 JSONL file with one record per line:
+
+```json
+{"text":"доброе утро","label":"greeting"}
+{"text":"какие команды доступны","label":"help"}
+{"text":"сколько сейчас времени","label":"time"}
+{"text":"посчитай 17 плюс 25","label":"calculate"}
+```
+
+Then run:
+
+```bash
+python -m training.train_intents training/examples.jsonl
+```
+
+The same script can run on a local computer, Google Colab, or Kaggle Notebook. This current model is CPU-friendly; a cloud GPU is not needed. Cloud notebooks are useful for experiments with larger datasets or future neural-network versions, but their free compute quotas and availability can change. Do not upload private conversations or personal data to public notebooks.
+
+## Safety and scope
+
+The skill generator creates draft files only. Static checks are not a secure sandbox, so untrusted generated code must not be executed. OpenUltron is an early hybrid prototype, not a self-aware system or a ChatGPT-level LLM. Its current model learns a small set of intent labels from examples; it does not learn broad world knowledge or generate fluent open-ended answers.
