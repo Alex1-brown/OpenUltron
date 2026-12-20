@@ -1,0 +1,102 @@
+"""Optional offline inference with a locally stored base model and LoRA adapter.
+
+This module never downloads model files. All model loading is explicitly local-only.
+"""
+from pathlib import Path
+
+
+class LocalLLM:
+    def __init__(self, base_model_dir=None, adapter_dir=None):
+        project_root = Path(__file__).resolve().parent.parent
+        self.base_model_dir = Path(base_model_dir) if base_model_dir else project_root / "models" / "base"
+        self.adapter_dir = Path(adapter_dir) if adapter_dir else project_root / "models" / "adapter"
+        self._tokenizer = None
+        self._model = None
+
+    @property
+    def is_configured(self):
+        return (
+            (self.base_model_dir / "config.json").is_file()
+            and (self.adapter_dir / "adapter_config.json").is_file()
+        )
+
+    def _load(self):
+        if self._model is not None:
+            return
+        if not self.is_configured:
+            raise FileNotFoundError(
+                "Локальная модель не найдена. Нужны файлы базовой модели в "
+                "models/base и LoRA-адаптер в models/adapter."
+            )
+
+        try:
+            import torch
+            from peft import PeftModel
+            from transformers import AutoModelForCausalLM, AutoTokenizer
+        except ImportError as exc:
+            raise RuntimeError(
+                "Для локальной LLM установите зависимости из "
+                "openultron/local_model_requirements.txt."
+            ) from exc
+
+        dtype = torch.float16 if torch.cuda.is_available() else torch.float32
+        tokenizer_source = (
+            self.adapter_dir
+            if (self.adapter_dir / "tokenizer_config.json").is_file()
+            else self.base_model_dir
+        )
+        tokenizer = AutoTokenizer.from_pretrained(
+            tokenizer_source, local_files_only=True, use_fast=True
+        )
+        if tokenizer.pad_token is None:
+            tokenizer.pad_token = tokenizer.eos_token
+
+        base = AutoModelForCausalLM.from_pretrained(
+            self.base_model_dir,
+            local_files_only=True,
+            torch_dtype=dtype,
+        )
+        model = PeftModel.from_pretrained(
+            base, self.adapter_dir, local_files_only=True, is_trainable=False
+        )
+        model.eval()
+        self._tokenizer = tokenizer
+        self._model = model
+
+    def generate(self, message, max_new_tokens=256):
+        if not isinstance(message, str) or not message.strip():
+            raise ValueError("Сообщение не должно быть пустым.")
+        if not 1 <= max_new_tokens <= 1024:
+            raise ValueError("max_new_tokens должен быть от 1 до 1024.")
+
+        self._load()
+        import torch
+
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "You are OpenUltron, a precise assistant. "
+                    "Answer in the user's language. Do not invent facts."
+                ),
+            },
+            {"role": "user", "content": message.strip()},
+        ]
+        input_ids = self._tokenizer.apply_chat_template(
+            messages, tokenize=True, add_generation_prompt=True,
+            return_tensors="pt",
+        )
+        device = self._model.get_input_embeddings().weight.device
+        input_ids = input_ids.to(device)
+        with torch.inference_mode():
+            output_ids = self._model.generate(
+                input_ids,
+                max_new_tokens=max_new_tokens,
+                do_sample=False,
+                repetition_penalty=1.08,
+                pad_token_id=self._tokenizer.pad_token_id,
+                eos_token_id=self._tokenizer.eos_token_id,
+            )
+        new_tokens = output_ids[0, input_ids.shape[-1]:]
+        answer = self._tokenizer.decode(new_tokens, skip_special_tokens=True).strip()
+        return answer or "Модель не сформировала текстовый ответ."
