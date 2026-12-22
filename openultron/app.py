@@ -1,12 +1,30 @@
+import sys
+
 from .brain import OpenUltronBrain
 from .memory import Memory
 
 
+def _configure_console():
+    """Keep Russian output from crashing on legacy Windows console encodings."""
+    for stream_name in ("stdout", "stderr"):
+        stream = getattr(sys, stream_name, None)
+        if stream is not None and hasattr(stream, "reconfigure"):
+            try:
+                stream.reconfigure(errors="replace")
+            except (OSError, ValueError):
+                pass
+
+
 def run():
+    _configure_console()
     memory = Memory()
     brain = OpenUltronBrain(memory)
     print("OpenUltron 0.1 — offline hybrid assistant")
-    model_status = "файлы локальной LLM найдены" if brain.local_llm.is_configured else "локальная LLM не установлена"
+    model_status = (
+        "файлы локальной LLM найдены"
+        if brain.local_llm.is_configured
+        else "локальная LLM не установлена"
+    )
     print(f"Модель: {model_status}")
     print("Напишите «помощь» для списка возможностей. Выход: exit")
     try:
