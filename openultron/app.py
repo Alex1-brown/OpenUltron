@@ -5,12 +5,12 @@ from .memory import Memory
 
 
 def _configure_console():
-    """Keep Russian output from crashing on legacy Windows console encodings."""
-    for stream_name in ("stdout", "stderr"):
+    """Use UTF-8 for Windows terminal and piped input/output."""
+    for stream_name in ("stdin", "stdout", "stderr"):
         stream = getattr(sys, stream_name, None)
         if stream is not None and hasattr(stream, "reconfigure"):
             try:
-                stream.reconfigure(errors="replace")
+                stream.reconfigure(encoding="utf-8", errors="replace")
             except (OSError, ValueError):
                 pass
 
