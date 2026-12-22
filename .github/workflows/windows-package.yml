@@ -40,7 +40,7 @@ jobs:
       - name: Verify real local model inference
         shell: pwsh
         run: |
-          python -c "from openultron.local_llm import LocalLLM; m=LocalLLM(base_model_dir='build/model', adapter_dir='build/no-adapter'); print(m.generate('Ответь одним словом: сколько будет 2 плюс 2?', max_new_tokens=24))"
+          python -c "from openultron.local_llm import LocalLLM; m=LocalLLM(base_model_dir='build/model', adapter_dir='build/no-adapter'); answer=m.generate('Ответь одним словом: сколько будет 2 плюс 2?', max_new_tokens=24); print(answer.encode('unicode_escape').decode('ascii')); assert answer.strip(), 'Model returned an empty answer'"
 
       - name: Build portable Windows application
         shell: pwsh
