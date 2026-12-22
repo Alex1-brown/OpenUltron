@@ -1,0 +1,80 @@
+name: OpenUltron Windows package
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install CPU inference and build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.48.3 accelerate==1.2.1 safetensors huggingface_hub==0.27.1 pyinstaller==6.11.1
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Download the base language model
+        shell: pwsh
+        run: |
+          python -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='Qwen/Qwen2.5-0.5B-Instruct', local_dir='build/model')"
+
+      - name: Verify real local model inference
+        shell: pwsh
+        run: |
+          python -c "from openultron.local_llm import LocalLLM; m=LocalLLM(base_model_dir='build/model', adapter_dir='build/no-adapter'); print(m.generate('Ответь одним словом: сколько будет 2 плюс 2?', max_new_tokens=24))"
+
+      - name: Build portable Windows application
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --onedir --console --name OpenUltron --collect-all torch --collect-all transformers --collect-all tokenizers --collect-all safetensors main.py
+          New-Item -ItemType Directory -Force -Path dist/OpenUltron/models/base | Out-Null
+          Copy-Item -Path build/model/* -Destination dist/OpenUltron/models/base -Recurse -Force
+          Set-Content -Path dist/OpenUltron/START_HERE_RU.txt -Encoding UTF8 -Value @'
+          OPENULTRON — ЛОКАЛЬНЫЙ ПОМОЩНИК
+
+          1. Распакуйте весь архив в отдельную папку.
+          2. Не перемещайте OpenUltron.exe отдельно от папок _internal и models.
+          3. Запустите OpenUltron.exe.
+          4. Для выхода введите: exit
+
+          Первая загрузка языковой модели может занять несколько минут.
+          Для работы модели нужен свободный объём оперативной памяти.
+          После распаковки приложение работает локально и не скачивает модель из интернета.
+          Доступные команды: помощь, статус, заметка: текст, заметки,
+          план: задача, навык: описание, вычисли 12*3.
+          '@
+          Compress-Archive -Path dist/OpenUltron -DestinationPath dist/OpenUltron-Windows-x64.zip -CompressionLevel Optimal
+
+      - name: Smoke test packaged executable
+        shell: pwsh
+        run: |
+          $output = "помощь`nexit`n" | & dist/OpenUltron/OpenUltron.exe 2>&1
+          $output | Write-Output
+          if (($output -join "`n") -notmatch "OpenUltron 0.1") { throw "EXE startup smoke test failed" }
+
+      - name: Upload Windows ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenUltron-Windows-x64
+          path: dist/OpenUltron-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
