@@ -31,7 +31,7 @@ class Memory:
 
     def add_note(self, content):
         content = _safe_text(content)
-        self.db.execute("INSERT INTO notes(content, created_at) VALUES(?,?,?)",
+        self.db.execute("INSERT INTO notes(content, created_at) VALUES(?,?)",
                         (content, datetime.now(timezone.utc).isoformat()))
         self.db.commit()
 
