@@ -3,6 +3,13 @@ from pathlib import Path
 from datetime import datetime, timezone
 
 
+def _safe_text(value):
+    """Normalize text so malformed Windows console surrogates cannot break SQLite."""
+    if not isinstance(value, str):
+        value = str(value)
+    return value.encode("utf-8", errors="replace").decode("utf-8")
+
+
 class Memory:
     def __init__(self, path=None):
         data_dir = Path.home() / ".openultron"
@@ -16,12 +23,15 @@ class Memory:
         self.db.commit()
 
     def remember(self, role, content):
+        role = _safe_text(role)
+        content = _safe_text(content)
         self.db.execute("INSERT INTO history(role, content, created_at) VALUES(?,?,?)",
                         (role, content, datetime.now(timezone.utc).isoformat()))
         self.db.commit()
 
     def add_note(self, content):
-        self.db.execute("INSERT INTO notes(content, created_at) VALUES(?,?)",
+        content = _safe_text(content)
+        self.db.execute("INSERT INTO notes(content, created_at) VALUES(?,?,?)",
                         (content, datetime.now(timezone.utc).isoformat()))
         self.db.commit()
 
