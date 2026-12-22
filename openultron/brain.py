@@ -117,9 +117,12 @@ class OpenUltronBrain:
                     "Установите комплектную модель в папку models/base."
                 )
             except Exception as exc:
+                import traceback
+                traceback.print_exc()
                 answer = (
                     "Локальная языковая модель не запустилась. "
-                    f"Тип ошибки: {type(exc).__name__}. Проверьте файлы модели и зависимости."
+                    f"Ошибка: {type(exc).__name__}: {exc!r}. "
+                    "Подробности напечатаны в окне запуска."
                 )
         self.memory.remember("assistant", answer)
         return answer
