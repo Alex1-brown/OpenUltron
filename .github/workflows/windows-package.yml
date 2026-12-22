@@ -45,7 +45,7 @@ jobs:
       - name: Build portable Windows application
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --onedir --console --name OpenUltron --collect-all torch --collect-all transformers --collect-all tokenizers --collect-all safetensors main.py
+          pyinstaller --noconfirm --clean --onedir --console --name OpenUltron --collect-all torch --collect-all transformers --collect-all tokenizers --collect-all safetensors --collect-all accelerate --collect-all huggingface_hub --collect-all regex --collect-all filelock --collect-all packaging --collect-all numpy --collect-all yaml --collect-all tqdm main.py
           New-Item -ItemType Directory -Force -Path dist/OpenUltron/models/base | Out-Null
           Copy-Item -Path build/model/* -Destination dist/OpenUltron/models/base -Recurse -Force
           Set-Content -Path dist/OpenUltron/START_HERE_RU.txt -Encoding UTF8 -Value @'
@@ -67,9 +67,12 @@ jobs:
       - name: Smoke test packaged executable
         shell: pwsh
         run: |
-          $output = "помощь`nexit`n" | & dist/OpenUltron/OpenUltron.exe 2>&1
+          $output = "помощь`nОбъясни простыми словами, что такое гравитация.`nexit`n" | & dist/OpenUltron/OpenUltron.exe 2>&1
           $output | Write-Output
-          if (($output -join "`n") -notmatch "OpenUltron 0.1") { throw "EXE startup smoke test failed" }
+          $combined = $output -join "`n"
+          if ($combined -notmatch "OpenUltron 0.1") { throw "EXE startup smoke test failed" }
+          if ($combined -match "Локальная языковая модель не запустилась") { throw "Packaged EXE started, but its bundled Qwen model failed during inference." }
+          if ($combined -notmatch "гравитац|притяж|масса|планет") { throw "Packaged EXE did not produce a plausible response to the real inference test." }
 
       - name: Upload Windows ZIP
         uses: actions/upload-artifact@v4
