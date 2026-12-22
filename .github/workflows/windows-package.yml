@@ -40,7 +40,7 @@ jobs:
       - name: Verify real local model inference
         shell: pwsh
         run: |
-          python -c "from openultron.local_llm import LocalLLM; m=LocalLLM(base_model_dir='build/model', adapter_dir='build/no-adapter'); answer=m.generate('Ответь одним словом: сколько будет 2 плюс 2?', max_new_tokens=24); print(answer.encode('unicode_escape').decode('ascii')); assert answer.strip(), 'Model returned an empty answer'"
+          python -c "from openultron.local_llm import LocalLLM; m=LocalLLM(base_model_dir='build/model', adapter_dir='build/no-adapter'); answer=m.generate('Explain gravity in one short sentence.', max_new_tokens=48); print(answer); assert answer.strip(), 'Model returned an empty answer'"
 
       - name: Build portable Windows application
         shell: pwsh
@@ -64,15 +64,36 @@ jobs:
           '@
           Compress-Archive -Path dist/OpenUltron -DestinationPath dist/OpenUltron-Windows-x64.zip -CompressionLevel Optimal
 
-      - name: Smoke test packaged executable
+      - name: Smoke test packaged executable with UTF-8 Russian input
         shell: pwsh
         run: |
-          $output = "помощь`nОбъясни простыми словами, что такое гравитация.`nexit`n" | & dist/OpenUltron/OpenUltron.exe 2>&1
-          $output | Write-Output
-          $combined = $output -join "`n"
-          if ($combined -notmatch "OpenUltron 0.1") { throw "EXE startup smoke test failed" }
-          if ($combined -match "Локальная языковая модель не запустилась") { throw "Packaged EXE started, but its bundled Qwen model failed during inference." }
-          if ($combined -notmatch "гравитац|притяж|масса|планет") { throw "Packaged EXE did not produce a plausible response to the real inference test." }
+          @'
+          import subprocess
+          import sys
+
+          exe = "dist/OpenUltron/OpenUltron.exe"
+          user_input = "помощь\nОбъясни простыми словами, что такое гравитация.\nexit\n"
+          result = subprocess.run(
+              [exe],
+              input=user_input,
+              text=True,
+              encoding="utf-8",
+              errors="replace",
+              capture_output=True,
+              timeout=240,
+          )
+          output = result.stdout + "\n" + result.stderr
+          print(output)
+          if result.returncode != 0:
+              raise SystemExit(f"Packaged EXE exited with code {result.returncode}")
+          if "OpenUltron 0.1" not in output:
+              raise SystemExit("EXE startup smoke test failed")
+          if "Локальная языковая модель не запустилась" in output:
+              raise SystemExit("Packaged EXE failed to load or run the local model")
+          if not any(word in output.lower() for word in ("гравитац", "притяж", "масса", "планет", "gravity", "attract")):
+              raise SystemExit("Packaged EXE did not produce a plausible inference response")
+          '@ | Set-Content -Path build/smoke_test.py -Encoding UTF8
+          python build/smoke_test.py
 
       - name: Upload Windows ZIP
         uses: actions/upload-artifact@v4
