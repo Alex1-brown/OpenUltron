@@ -89,10 +89,13 @@ class OpenUltronBrain:
         elif low in {"заметки", "notes"}:
             notes = self.memory.get_notes()
             answer = "\n".join(f"{i+1}. {n}" for i, n in enumerate(notes)) or "Заметок пока нет."
-        elif intent == "time":
-            answer = datetime.now().astimezone().strftime("Локальное время компьютера: %Y-%m-%d %H:%M:%S %Z")
+        elif intent == "time" and low in {
+            "время", "дата", "который час", "сколько времени", "time", "what time"
+        }:
+            timestamp = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
+            answer = f"Локальное время компьютера: {timestamp}"
         elif intent == "calculate":
-            expr = re.sub(r"^(посчитай|вычисли|calculate)\s*", "", message, flags=re.I)
+            expr = re.sub(r"^(посчитай|вычисли|calculate)\\s*", "", message, flags=re.I)
             try:
                 answer = f"Результат: {safe_calculate(expr)}"
             except Exception as exc:
