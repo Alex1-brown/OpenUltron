@@ -65,8 +65,11 @@ class OpenUltronBrain:
                     answer = (
                         "Developer Mode: dev: create NAME python|android; dev: files NAME; "
                         "dev: test NAME; dev: approve test NAME; dev: approve compile NAME; "
-                        "dev: git-status NAME; dev: approve android-test NAME; "
-                        "dev: approve android-build NAME; dev: open-android-studio NAME. "
+                        "dev: git-status NAME; dev: git-remote NAME; dev: read NAME PATH; "
+                        "dev: write NAME PATH :: TEXT; dev: approve-write NAME PATH :: TEXT; "
+                        "dev: approve git-init|git-fetch|git-pull|git-push NAME; "
+                        "dev: approve android-test NAME; dev: approve android-build NAME; "
+                        "dev: open-android-studio NAME. "
                         "Тесты и сборки запускают код проекта и требуют отдельного подтверждения. "
                         "Рабочие папки: ~/.openultron/workspaces."
                     )
@@ -75,12 +78,23 @@ class OpenUltronBrain:
                 elif action == "files" and len(parts) == 3:
                     files = self.developer.list_files(parts[2])
                     answer = "\\n".join(files) if files else "Файлы пока отсутствуют."
-                elif action in {"test", "compile", "git-status"} and len(parts) == 3:
-                    task = {"test": "python-tests", "compile": "python-compile", "git-status": "git-status"}[action]
+                elif action in {"test", "compile", "git-status", "git-remote", "git-log"} and len(parts) == 3:
+                    task = {"test": "python-tests", "compile": "python-compile", "git-status": "git-status", "git-remote": "git-remote", "git-log": "git-log"}[action]
                     answer = self.developer.run_task(parts[2], task)
+                elif action == "read" and len(parts) == 4:
+                    answer = self.developer.read_file(parts[2], parts[3])
+                elif action in {"write", "approve-write"} and " :: " in message:
+                    header, content = message.split(" :: ", 1)
+                    write_parts = header.split()
+                    if len(write_parts) != 4:
+                        answer = "Формат: dev: write NAME PATH :: TEXT"
+                    else:
+                        answer = self.developer.write_file(write_parts[2], write_parts[3], content, approved_overwrite=(action == "approve-write"))
                 elif action == "approve" and len(parts) == 4:
                     task = {"test": "python-tests", "compile": "python-compile",
-                            "android-test": "android-test", "android-build": "android-build"}.get(parts[2].lower())
+                            "android-test": "android-test", "android-build": "android-build",
+                            "git-init": "git-init", "git-fetch": "git-fetch",
+                            "git-pull": "git-pull", "git-push": "git-push"}.get(parts[2].lower())
                     if not task:
                         answer = "Неизвестная подтверждаемая задача. Введи «dev: help»."
                     else:
