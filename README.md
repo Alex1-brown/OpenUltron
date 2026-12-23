@@ -94,6 +94,9 @@ dev: files my_android_app
 dev: read my_python_app src/main.py
 dev: write my_python_app src/main.py :: print("Hello")
 dev: approve-write my_python_app src/main.py :: print("Updated")
+dev: generate my_python_app src/helper.py :: Create a function that validates email syntax
+dev: revise my_python_app src/main.py :: Add argument parsing
+dev: approve-revision my_python_app src/main.py
 dev: test my_python_app
 dev: approve test my_python_app
 dev: approve compile my_python_app
@@ -108,7 +111,7 @@ dev: approve android-test my_android_app
 dev: approve android-build my_android_app
 ```
 
-Writing a new file is limited to the selected workspace; replacing an existing file requires the explicit `approve-write` command. Paths are checked against the workspace root. The command runner uses a fixed allowlist, argument arrays, no shell, and timeouts. Git push, pull, fetch, repository initialization, tests, and builds require separate explicit approval. Push uses the configured Git remote and never force-pushes.
+Writing a new file is limited to the selected workspace; replacing an existing file requires the explicit `approve-write` command. With the local language model installed, `generate` can draft a new file and `revise` writes a separate `.proposal` file; the original remains unchanged until `approve-revision` is used. Generated code must be reviewed and tested. Paths are checked against the workspace root. The command runner uses a fixed allowlist, argument arrays, no shell, and timeouts. Git push, pull, fetch, repository initialization, tests, and builds require separate explicit approval. Push uses the configured Git remote and never force-pushes.
 
 Android Studio integration opens the selected project in the installed Windows IDE when it can be located. Android build/test tasks use the project's Gradle wrapper, or a Gradle executable on PATH. A working Android SDK and JDK 17 are still required; the starter project does not bundle Android Studio, the SDK, or a Gradle wrapper. GitHub is a remote repository and CI service, not a local IDE: connect a remote to the workspace with Git, review changes, then explicitly approve push. GitHub Actions can run CI after a push.
 
