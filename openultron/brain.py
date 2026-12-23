@@ -67,6 +67,8 @@ class OpenUltronBrain:
                         "dev: test NAME; dev: approve test NAME; dev: approve compile NAME; "
                         "dev: git-status NAME; dev: git-remote NAME; dev: read NAME PATH; "
                         "dev: write NAME PATH :: TEXT; dev: approve-write NAME PATH :: TEXT; "
+                        "dev: generate NAME PATH :: TASK; dev: revise NAME PATH :: TASK; "
+                        "dev: approve-revision NAME PATH; "
                         "dev: approve git-init|git-fetch|git-pull|git-push NAME; "
                         "dev: approve android-test NAME; dev: approve android-build NAME; "
                         "dev: open-android-studio NAME. "
@@ -83,6 +85,41 @@ class OpenUltronBrain:
                     answer = self.developer.run_task(parts[2], task)
                 elif action == "read" and len(parts) == 4:
                     answer = self.developer.read_file(parts[2], parts[3])
+                elif action in {"generate", "revise"} and " :: " in message:
+                    header, task_description = message.split(" :: ", 1)
+                    request_parts = header.split()
+                    if len(request_parts) != 4 or not task_description.strip():
+                        answer = "Формат: dev: generate NAME PATH :: описание задачи"
+                    else:
+                        workspace_name, relative_path = request_parts[2], request_parts[3]
+                        if action == "generate":
+                            prompt = (
+                                "Write a complete, runnable source file for the requested task. "
+                                "Return only the file contents, without Markdown fences or explanation. "
+                                "Use safe, conventional code and include basic error handling.\n"
+                                f"File: {relative_path}\nTask: {task_description}"
+                            )
+                            generated = self.local_llm.generate(prompt, max_new_tokens=768, history=None).strip()
+                            generated = re.sub(r"^\`\`\`[a-zA-Z0-9_+-]*\\s*|\\s*\`\`\`$", "", generated).strip()
+                            answer = self.developer.write_file(workspace_name, relative_path, generated)
+                        else:
+                            original = self.developer.read_file(workspace_name, relative_path)
+                            proposal_path = relative_path + ".proposal"
+                            prompt = (
+                                "Revise the complete source file according to the task. "
+                                "Preserve existing behavior unless the task requires a change. "
+                                "Return only the complete replacement file contents, without Markdown fences or explanation.\n"
+                                f"File: {relative_path}\nTask: {task_description}\n"
+                                "----- CURRENT FILE -----\n" + original + "\n----- END CURRENT FILE -----"
+                            )
+                            proposed = self.local_llm.generate(prompt, max_new_tokens=768, history=None).strip()
+                            proposed = re.sub(r"^\`\`\`[a-zA-Z0-9_+-]*\\s*|\\s*\`\`\`$", "", proposed).strip()
+                            answer = self.developer.write_file(workspace_name, proposal_path, proposed)
+                            answer += "\\nОригинал не изменён. Проверь proposal-файл; для применения используй «dev: approve-revision NAME PATH»."
+                elif action == "approve-revision" and len(parts) == 4:
+                    workspace_name, relative_path = parts[2], parts[3]
+                    proposed = self.developer.read_file(workspace_name, relative_path + ".proposal")
+                    answer = self.developer.write_file(workspace_name, relative_path, proposed, approved_overwrite=True)
                 elif action in {"write", "approve-write"} and " :: " in message:
                     header, content = message.split(" :: ", 1)
                     write_parts = header.split()
