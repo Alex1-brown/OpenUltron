@@ -63,8 +63,9 @@ class DeveloperMode:
             )
             (target / "README.md").write_text(f"# {name}\n\nPython workspace created by OpenUltron Developer Mode.\n", encoding="utf-8")
         else:
-            app_id = "com.openultron.app" + re.sub(r"[^a-z0-9]", "", name.lower())
-            (target / "app" / "src" / "main" / "java" / "com" / "openultron" / re.sub(r"[^a-z0-9]", "", name.lower())).mkdir(parents=True)
+            package_name = "app" + re.sub(r"[^a-z0-9]", "", name.lower())
+            app_id = "com.openultron." + package_name
+            (target / "app" / "src" / "main" / "java" / "com" / "openultron" / package_name).mkdir(parents=True)
             (target / "app" / "src" / "main").mkdir(parents=True, exist_ok=True)
             (target / "settings.gradle.kts").write_text(
                 f'pluginManagement {{ repositories {{ google(); mavenCentral(); gradlePluginPortal() }} }}\n'
@@ -100,7 +101,7 @@ class DeveloperMode:
                 '    </activity>\n  </application>\n</manifest>\n',
                 encoding="utf-8",
             )
-            package_dir = target / "app" / "src" / "main" / "java" / "com" / "openultron" / re.sub(r"[^a-z0-9]", "", name.lower())
+            package_dir = target / "app" / "src" / "main" / "java" / "com" / "openultron" / package_name
             package_dir.mkdir(parents=True, exist_ok=True)
             (package_dir / "MainActivity.java").write_text(
                 f'package {app_id};\n\n'
