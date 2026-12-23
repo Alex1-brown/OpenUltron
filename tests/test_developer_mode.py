@@ -22,7 +22,9 @@ class DeveloperModeTests(unittest.TestCase):
         root = Path(self.temp.name) / "android_app"
         self.assertTrue((root / "settings.gradle.kts").is_file())
         self.assertTrue((root / "app" / "src" / "main" / "AndroidManifest.xml").is_file())
-        self.assertTrue(list(root.rglob("MainActivity.java")))
+        activity = next(root.rglob("MainActivity.java"))
+        self.assertIn("package com.openultron.appandroidapp;", activity.read_text(encoding="utf-8"))
+        self.assertEqual(activity.parent.name, "appandroidapp")
 
     def test_reject_path_traversal(self):
         self.dev.create_workspace("sample")
