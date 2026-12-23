@@ -94,6 +94,7 @@ def load_jsonl(path):
 def main():
     parser = argparse.ArgumentParser(description="Fine-tune OpenUltron's small language model with LoRA")
     parser.add_argument("--data", required=True, help="Path to a UTF-8 JSONL training file")
+    parser.add_argument("--eval-data", required=True, help="Separate UTF-8 JSONL holdout file; never include it in training")
     parser.add_argument("--output", default="openultron-qwen-adapter")
     parser.add_argument("--model", default=MODEL_ID)
     parser.add_argument("--epochs", type=float, default=3)
@@ -111,6 +112,18 @@ def main():
         raise SystemExit("--gradient-accumulation-steps and --max-length must be greater than zero")
 
     records = load_jsonl(args.data)
+    eval_records = load_jsonl(args.eval_data)
+    def user_prompts(rows):
+        return {
+            message["content"].strip().casefold()
+            for row in rows for message in row if message["role"] == "user"
+        }
+    overlap = user_prompts(records) & user_prompts(eval_records)
+    if overlap:
+        raise SystemExit(
+            f"Training and holdout data contain {len(overlap)} duplicate user prompt(s). "
+            "Keep evaluation examples separate from training."
+        )
     if len(records) < 20 and not args.allow_small_dataset:
         raise SystemExit(
             f"Only {len(records)} examples found. Add at least 20 varied examples; "
@@ -130,11 +143,13 @@ def main():
 
     print(f"Model: {args.model}")
     print(f"Training examples: {len(records)}")
+    print(f"Holdout examples: {len(eval_records)}")
     tokenizer = AutoTokenizer.from_pretrained(args.model, use_fast=True)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
 
     dataset = Dataset.from_list([{"messages": row} for row in records])
+    eval_dataset = Dataset.from_list([{"messages": row} for row in eval_records])
 
     def tokenize_batch(batch):
         input_rows, attention_rows, label_rows = [], [], []
@@ -158,6 +173,9 @@ def main():
 
     tokenized = dataset.map(
         tokenize_batch, batched=True, remove_columns=dataset.column_names
+    )
+    eval_tokenized = eval_dataset.map(
+        tokenize_batch, batched=True, remove_columns=eval_dataset.column_names
     )
 
     dtype = torch.float16 if torch.cuda.is_available() else torch.float32
@@ -187,8 +205,13 @@ def main():
         gradient_accumulation_steps=args.gradient_accumulation_steps,
         learning_rate=args.learning_rate,
         logging_steps=5,
+        evaluation_strategy="epoch",
+        eval_steps=None,
         save_strategy="epoch",
         save_total_limit=2,
+        load_best_model_at_end=True,
+        metric_for_best_model="eval_loss",
+        greater_is_better=False,
         fp16=torch.cuda.is_available(),
         bf16=False,
         optim="adamw_torch",
@@ -203,6 +226,7 @@ def main():
         model=model,
         args=training_args,
         train_dataset=tokenized,
+        eval_dataset=eval_tokenized,
         data_collator=DataCollatorForSeq2Seq(
             tokenizer=tokenizer, model=model, padding=True, label_pad_token_id=-100
         ),
@@ -219,6 +243,8 @@ def main():
                 "base_model": args.model,
                 "method": "LoRA",
                 "training_examples": len(records),
+                "holdout_examples": len(eval_records),
+                "best_checkpoint_metric": "eval_loss",
                 "epochs": args.epochs,
                 "max_length": args.max_length,
             },
