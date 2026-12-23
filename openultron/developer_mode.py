@@ -63,7 +63,7 @@ class DeveloperMode:
             )
             (target / "README.md").write_text(f"# {name}\n\nPython workspace created by OpenUltron Developer Mode.\n", encoding="utf-8")
         else:
-            app_id = "com.openultron." + re.sub(r"[^a-z0-9]", "", name.lower())
+            app_id = "com.openultron.app" + re.sub(r"[^a-z0-9]", "", name.lower())
             (target / "app" / "src" / "main" / "java" / "com" / "openultron" / re.sub(r"[^a-z0-9]", "", name.lower())).mkdir(parents=True)
             (target / "app" / "src" / "main").mkdir(parents=True, exist_ok=True)
             (target / "settings.gradle.kts").write_text(
