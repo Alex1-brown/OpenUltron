@@ -45,7 +45,7 @@ def prepare(data, eval_data, username, dataset_slug, kernel_slug, output_dir):
 
     kernel_dir = target / "kernel"
     kernel_dir.mkdir()
-    notebook_source = Path(__file__).with_name(NOTEBOOK_NAME)
+    notebook_source = Path(__file__).resolve().parents[2] / "cloud_training" / NOTEBOOK_NAME
     if not notebook_source.is_file():
         raise FileNotFoundError(f"Notebook template missing: {notebook_source}")
     shutil.copy2(notebook_source, kernel_dir / NOTEBOOK_NAME)
