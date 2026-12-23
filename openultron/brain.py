@@ -100,7 +100,9 @@ class OpenUltronBrain:
                                 f"File: {relative_path}\nTask: {task_description}"
                             )
                             generated = self.local_llm.generate(prompt, max_new_tokens=768, history=None).strip()
-                            generated = re.sub(r"^\`\`\`[a-zA-Z0-9_+-]*\\s*|\\s*\`\`\`$", "", generated).strip()
+                            generated = re.sub(r"^```[a-zA-Z0-9_+-]*\s*|\s*```$", "", generated).strip()
+                            if not generated:
+                                raise DeveloperModeError("Модель вернула пустой файл.")
                             answer = self.developer.write_file(workspace_name, relative_path, generated)
                         else:
                             original = self.developer.read_file(workspace_name, relative_path)
@@ -113,9 +115,11 @@ class OpenUltronBrain:
                                 "----- CURRENT FILE -----\n" + original + "\n----- END CURRENT FILE -----"
                             )
                             proposed = self.local_llm.generate(prompt, max_new_tokens=768, history=None).strip()
-                            proposed = re.sub(r"^\`\`\`[a-zA-Z0-9_+-]*\\s*|\\s*\`\`\`$", "", proposed).strip()
+                            proposed = re.sub(r"^```[a-zA-Z0-9_+-]*\s*|\s*```$", "", proposed).strip()
+                            if not proposed:
+                                raise DeveloperModeError("Модель вернула пустое предложение изменений.")
                             answer = self.developer.write_file(workspace_name, proposal_path, proposed)
-                            answer += "\\nОригинал не изменён. Проверь proposal-файл; для применения используй «dev: approve-revision NAME PATH»."
+                            answer += "\nОригинал не изменён. Проверь proposal-файл; для применения используй «dev: approve-revision NAME PATH».
                 elif action == "approve-revision" and len(parts) == 4:
                     workspace_name, relative_path = parts[2], parts[3]
                     proposed = self.developer.read_file(workspace_name, relative_path + ".proposal")
