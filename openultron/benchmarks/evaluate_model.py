@@ -33,9 +33,11 @@ def main():
     parser.add_argument("--cases", default="benchmarks/heldout.jsonl")
     parser.add_argument("--output", default="benchmark-results.json")
     parser.add_argument("--max-new-tokens", type=int, default=180)
+    parser.add_argument("--base-model-dir", default=None)
+    parser.add_argument("--adapter-dir", default=None)
     args = parser.parse_args()
     cases = load_cases(args.cases)
-    model = LocalLLM()
+    model = LocalLLM(base_model_dir=args.base_model_dir, adapter_dir=args.adapter_dir)
     results = []
     totals = defaultdict(lambda: {"cases": 0, "keyword_hits": 0, "keyword_total": 0})
     for index, case in enumerate(cases, 1):
