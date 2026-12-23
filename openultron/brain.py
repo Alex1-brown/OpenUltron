@@ -71,7 +71,7 @@ class OpenUltronBrain:
             answer = (
                 "Статус OpenUltron: работает.\n"
                 f"Языковая модель: {model_state}.\n"
-                "Память: локальная SQLite с выборкой контекста по смысловым признакам.\n"
+                "Память: локальная SQLite с полнотекстовым поиском по истории и защитой от нерелевантного контекста.\n"
                 "Облачные API: не используются."
             )
         # Help is an explicit command. Do not let the tiny intent classifier
