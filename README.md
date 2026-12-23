@@ -82,3 +82,17 @@ The cloud LoRA training workflow is separate from the desktop prototype. For loc
 ## Safety and scope
 
 The skill generator creates draft files only. Static checks are not a secure sandbox, so untrusted generated code must not be executed. OpenUltron is an early hybrid prototype, not a self-aware system or a ChatGPT-level LLM. Its current model learns a small set of intent labels from examples; it does not learn broad world knowledge or generate fluent open-ended answers.
+
+## Cloud training requests and adapter updates
+
+OpenUltron keeps the desktop runtime offline. The optional cloud-training queue records a proposed job locally; it does not upload files or start a GPU. A user must inspect the dataset and explicitly approve the request before a manual export manifest can be created. Provider upload and payment confirmation remain manual until a provider integration is separately implemented and authorized.
+
+After a cloud run, download only the adapter output folder (not the whole app or base model). Validate it, evaluate it against the fixed holdout benchmark, then explicitly install it:
+
+```bash
+python -m openultron.model_updates validate /path/to/openultron-qwen-adapter
+python -m openultron.benchmarks.evaluate_model --cases benchmarks/heldout.jsonl --adapter-dir /path/to/openultron-qwen-adapter --output candidate-results.json
+python -m openultron.model_updates install /path/to/openultron-qwen-adapter
+```
+
+The installer keeps the previous adapter in `models/adapter.previous`; restore it with `python -m openultron.model_updates rollback`. The base model in `models/base` is never replaced. The adapter must match Qwen2.5-0.5B-Instruct. Installing an adapter requires a local copy of that adapter; only the adapter is transferred for each update.
