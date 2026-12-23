@@ -53,7 +53,7 @@ class Memory:
 
     def add_note(self, content):
         content = _safe_text(content)
-        self.db.execute("INSERT INTO notes(content, created_at) VALUES(?,?,?)",
+        self.db.execute("INSERT INTO notes(content, created_at) VALUES(?,?)",
                         (content, datetime.now(timezone.utc).isoformat()))
         self.db.commit()
 
@@ -92,7 +92,7 @@ class Memory:
         query = (message or "").strip().lower()
         if not query:
             return []
-        is_follow_up = len(query.split()) <= 5 or any(
+        is_follow_up = any(
             cue in query for cue in _FOLLOW_UP_CUES
         )
         if is_follow_up:
