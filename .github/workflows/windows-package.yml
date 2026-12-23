@@ -1,4 +1,4 @@
-name: OpenUltron Windows package
+name: OpenUltron Windows Offline Package
 
 on:
   workflow_dispatch:
@@ -17,71 +17,70 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
-          cache: pip
+          python-version: "3.12"
 
-      - name: Install CPU inference and build dependencies
+      - name: Install pinned CPU inference and build dependencies
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          python -m pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install transformers==4.48.3 accelerate==1.2.1 safetensors huggingface_hub==0.27.1 pyinstaller==6.11.1
+          python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install transformers==4.48.3 accelerate==1.2.1 safetensors huggingface_hub==0.27.1 pyinstaller==6.11.1 peft==0.14.0 regex filelock packaging numpy pyyaml tqdm
 
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
-      - name: Download the base language model
+      - name: Download pinned Qwen base model
         shell: pwsh
         run: |
-          python -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='Qwen/Qwen2.5-0.5B-Instruct', local_dir='build/model')"
+          python -c "from huggingface_hub import snapshot_download; snapshot_download(repo_id='Qwen/Qwen2.5-0.5B-Instruct', revision='7ae557604adf67be50417f59c2c2f167def9a775', local_dir='models/base', allow_patterns=['LICENSE','config.json','generation_config.json','model.safetensors','tokenizer.json','tokenizer_config.json','merges.txt','vocab.json','special_tokens_map.json'])"
 
-      - name: Verify real local model inference
+      - name: Verify model files and real local inference
         shell: pwsh
         run: |
-          python -c "from openultron.local_llm import LocalLLM; m=LocalLLM(base_model_dir='build/model', adapter_dir='build/no-adapter'); answer=m.generate('Explain gravity in one short sentence.', max_new_tokens=48); print(answer); assert answer.strip(), 'Model returned an empty answer'"
+          if (!(Test-Path "models/base/config.json") -or !(Test-Path "models/base/model.safetensors") -or !(Test-Path "models/base/tokenizer_config.json")) { throw "Required pinned model files are missing" }
+          @'
+          from openultron.local_llm import LocalLLM
+          answer = LocalLLM().generate("What is 2 plus 2? Reply with just the number.", max_new_tokens=24)
+          print(answer)
+          if not answer.strip():
+              raise SystemExit("Model returned an empty answer")
+          '@ | Set-Content -Encoding UTF8 model_smoke_test.py
+          python model_smoke_test.py
 
       - name: Build portable Windows application
         shell: pwsh
         run: |
-          pyinstaller --noconfirm --clean --onedir --console --name OpenUltron --collect-all torch --collect-all transformers --collect-all tokenizers --collect-all safetensors --collect-all accelerate --collect-all huggingface_hub --collect-all regex --collect-all filelock --collect-all packaging --collect-all numpy --collect-all yaml --collect-all tqdm main.py
-          New-Item -ItemType Directory -Force -Path dist/OpenUltron/models/base | Out-Null
-          Copy-Item -Path build/model/* -Destination dist/OpenUltron/models/base -Recurse -Force
-          Set-Content -Path dist/OpenUltron/START_HERE_RU.txt -Encoding UTF8 -Value @'
-          OPENULTRON — ЛОКАЛЬНЫЙ ПОМОЩНИК
+          python -m PyInstaller --noconfirm --clean --onedir --console --name OpenUltron --collect-all torch --collect-all transformers --collect-all tokenizers --collect-all safetensors --collect-all accelerate --collect-all huggingface_hub --collect-all peft --collect-all regex --collect-all filelock --collect-all packaging --collect-all numpy --collect-all yaml --collect-all tqdm main.py
+          New-Item -ItemType Directory -Force -Path "dist/OpenUltron/models/base" | Out-Null
+          Copy-Item -Path "models/base/*" -Destination "dist/OpenUltron/models/base/" -Recurse -Force
+          Copy-Item "README.md" "dist/OpenUltron/README-Project.md"
+          @'
+          OPENULTRON — WINDOWS OFFLINE PACKAGE
 
-          1. Распакуйте весь архив в отдельную папку.
-          2. Не перемещайте OpenUltron.exe отдельно от папок _internal и models.
-          3. Запустите OpenUltron.exe.
-          4. Для выхода введите: exit
+          1. Extract the complete folder.
+          2. Keep OpenUltron.exe beside the _internal and models folders.
+          3. Run OpenUltron.exe.
+          4. The first model response may take time while weights load into RAM.
+          5. The included Qwen2.5-0.5B-Instruct model runs locally. No first-run model download or paid API is required.
 
-          Первая загрузка языковой модели может занять несколько минут.
-          Для работы модели нужен свободный объём оперативной памяти.
-          После распаковки приложение работает локально и не скачивает модель из интернета.
-          Доступные команды: помощь, статус, заметка: текст, заметки,
-          план: задача, навык: описание, вычисли 12*3.
-          '@
-          Compress-Archive -Path dist/OpenUltron -DestinationPath dist/OpenUltron-Windows-x64.zip -CompressionLevel Optimal
+          The package includes the original 0.5B instruction model, not a custom-trained OpenUltron model.
+          See models/base/LICENSE for model license information.
+          '@ | Set-Content -Encoding UTF8 "dist/OpenUltron/START-HERE.txt"
 
-      - name: Smoke test packaged executable with UTF-8 Russian input
+      - name: Smoke test packaged executable with local model
         shell: pwsh
         run: |
           @'
           import subprocess
-          import sys
 
-          if hasattr(sys.stdout, "reconfigure"):
-              sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-
-          exe = "dist/OpenUltron/OpenUltron.exe"
-          user_input = "помощь\nОбъясни простыми словами, что такое гравитация.\nexit\n"
           result = subprocess.run(
-              [exe],
-              input=user_input,
+              ["dist/OpenUltron/OpenUltron.exe"],
+              input="помощь\nСкажи одним предложением, что такое гравитация.\nexit\n",
               text=True,
               encoding="utf-8",
               errors="replace",
               capture_output=True,
-              timeout=240,
+              timeout=300,
           )
           output = result.stdout + "\n" + result.stderr
           print(output)
@@ -90,11 +89,15 @@ jobs:
           if "OpenUltron 0.1" not in output:
               raise SystemExit("EXE startup smoke test failed")
           if "Локальная языковая модель не запустилась" in output:
-              raise SystemExit("Packaged EXE failed to load or run the local model")
+              raise SystemExit("Packaged executable failed to load the local model")
           if not any(word in output.lower() for word in ("гравитац", "притяж", "масса", "планет", "gravity", "attract")):
-              raise SystemExit("Packaged EXE did not produce a plausible inference response")
-          '@ | Set-Content -Path build/smoke_test.py -Encoding UTF8
-          python build/smoke_test.py
+              raise SystemExit("Packaged executable did not produce a plausible model response")
+          '@ | Set-Content -Path build-smoke-test.py -Encoding UTF8
+          python build-smoke-test.py
+
+      - name: Create ZIP
+        shell: pwsh
+        run: Compress-Archive -Path "dist/OpenUltron" -DestinationPath "dist/OpenUltron-Windows-x64.zip" -CompressionLevel Optimal
 
       - name: Upload Windows ZIP
         uses: actions/upload-artifact@v4

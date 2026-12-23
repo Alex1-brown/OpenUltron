@@ -9,6 +9,7 @@ OpenUltron is an offline-first experimental desktop assistant built from small, 
 - Local SQLite history and notes.
 - Calculator, local clock, simple task planner.
 - Skill draft generator with basic static checks; drafts are never auto-executed.
+- Guarded Developer Mode workspaces for Python and starter Android projects, with allowlisted tasks and approval-gated Git operations.
 - Windows executable build through GitHub Actions.
 
 ## Windows offline package
@@ -79,9 +80,43 @@ The optional cloud workflow and its safety rules are documented in [cloud_traini
 
 The cloud LoRA training workflow is separate from the desktop prototype. For local inference, place the complete Qwen2.5-0.5B-Instruct files in `openultron/models/base/`. A LoRA adapter in `openultron/models/adapter/` is optional; the base instruction model can run without fine-tuning. The runtime uses `local_files_only=True`: it does not download weights or contact a model service. Without the base model, the lightweight command assistant continues to work as before.
 
+## Developer Mode: Python, Android Studio, and GitHub
+
+Developer Mode creates project folders under `~/.openultron/workspaces/` (inside the current user's home folder). It can create a basic Python workspace or a starter Android project using Java and Gradle Kotlin DSL.
+
+Commands in the OpenUltron chat:
+
+```text
+dev: help
+dev: create my_python_app python
+dev: create my_android_app android
+dev: files my_android_app
+dev: read my_python_app src/main.py
+dev: write my_python_app src/main.py :: print("Hello")
+dev: approve-write my_python_app src/main.py :: print("Updated")
+dev: test my_python_app
+dev: approve test my_python_app
+dev: approve compile my_python_app
+dev: git-status my_python_app
+dev: git-remote my_python_app
+dev: approve git-init my_python_app
+dev: approve git-fetch my_python_app
+dev: approve git-pull my_python_app
+dev: approve git-push my_python_app
+dev: open-android-studio my_android_app
+dev: approve android-test my_android_app
+dev: approve android-build my_android_app
+```
+
+Writing a new file is limited to the selected workspace; replacing an existing file requires the explicit `approve-write` command. Paths are checked against the workspace root. The command runner uses a fixed allowlist, argument arrays, no shell, and timeouts. Git push, pull, fetch, repository initialization, tests, and builds require separate explicit approval. Push uses the configured Git remote and never force-pushes.
+
+Android Studio integration opens the selected project in the installed Windows IDE when it can be located. Android build/test tasks use the project's Gradle wrapper, or a Gradle executable on PATH. A working Android SDK and JDK 17 are still required; the starter project does not bundle Android Studio, the SDK, or a Gradle wrapper. GitHub is a remote repository and CI service, not a local IDE: connect a remote to the workspace with Git, review changes, then explicitly approve push. GitHub Actions can run CI after a push.
+
+**Security boundary:** workspace path checks and command allowlists reduce accidental damage, but they are not an OS-level sandbox. Running Python tests or Gradle builds executes project code. Only run tasks on projects you trust. The current Developer Mode does not grant the language model unrestricted shell access and does not silently publish releases.
+
 ## Safety and scope
 
-The skill generator creates draft files only. Static checks are not a secure sandbox, so untrusted generated code must not be executed. OpenUltron is an early hybrid prototype, not a self-aware system or a ChatGPT-level LLM. Its current model learns a small set of intent labels from examples; it does not learn broad world knowledge or generate fluent open-ended answers.
+The skill generator creates draft files only. Static checks are not a secure sandbox, so untrusted generated code must not be executed. Developer Mode is also not an OS-level sandbox; review projects before running tests or builds. Developer Mode is also not an OS-level sandbox; review projects before running tests or builds. OpenUltron is an early hybrid prototype, not a self-aware system or a ChatGPT-level LLM. Its current model learns a small set of intent labels from examples; it does not learn broad world knowledge or generate fluent open-ended answers.
 
 ## Cloud training requests and adapter updates
 
