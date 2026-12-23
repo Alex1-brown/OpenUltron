@@ -6,6 +6,7 @@ from .neural import TinyIntentModel
 from .reasoning import make_plan
 from .skills import SkillManager
 from .local_llm import LocalLLM
+from .developer_mode import DeveloperMode, DeveloperModeError
 
 OPS = {
     ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
@@ -49,13 +50,48 @@ class OpenUltronBrain:
         self.model = TinyIntentModel()
         self.skills = SkillManager()
         self.local_llm = LocalLLM()
+        self.developer = DeveloperMode()
         self.model.train_defaults()
 
     def respond(self, message):
         self.memory.remember("user", message)
         intent = self.model.predict(message)
         low = message.lower().strip()
-        if low.startswith(("обучить:", "учить:", "train:")):
+        if low.startswith("dev:"):
+            parts = message.strip().split()
+            action = parts[1].lower() if len(parts) > 1 else "help"
+            try:
+                if action == "help":
+                    answer = (
+                        "Developer Mode: dev: create NAME python|android; dev: files NAME; "
+                        "dev: test NAME; dev: approve test NAME; dev: approve compile NAME; "
+                        "dev: git-status NAME; dev: approve android-test NAME; "
+                        "dev: approve android-build NAME; dev: open-android-studio NAME. "
+                        "Тесты и сборки запускают код проекта и требуют отдельного подтверждения. "
+                        "Рабочие папки: ~/.openultron/workspaces."
+                    )
+                elif action == "create" and len(parts) == 4:
+                    answer = self.developer.create_workspace(parts[2], parts[3].lower())
+                elif action == "files" and len(parts) == 3:
+                    files = self.developer.list_files(parts[2])
+                    answer = "\\n".join(files) if files else "Файлы пока отсутствуют."
+                elif action in {"test", "compile", "git-status"} and len(parts) == 3:
+                    task = {"test": "python-tests", "compile": "python-compile", "git-status": "git-status"}[action]
+                    answer = self.developer.run_task(parts[2], task)
+                elif action == "approve" and len(parts) == 4:
+                    task = {"test": "python-tests", "compile": "python-compile",
+                            "android-test": "android-test", "android-build": "android-build"}.get(parts[2].lower())
+                    if not task:
+                        answer = "Неизвестная подтверждаемая задача. Введи «dev: help»."
+                    else:
+                        answer = self.developer.run_task(parts[3], task, approved=True)
+                elif action == "open-android-studio" and len(parts) == 3:
+                    answer = self.developer.open_android_studio(parts[2])
+                else:
+                    answer = "Неверный формат команды. Введи «dev: help»."
+            except (DeveloperModeError, OSError, ValueError) as exc:
+                answer = f"Developer Mode: {exc}"
+        elif low.startswith(("обучить:", "учить:", "train:")):
             try:
                 label, example = message.split(":", 1)[1].split("|", 1)
                 self.model.learn_example(example.strip(), label.strip().lower())
@@ -80,7 +116,7 @@ class OpenUltronBrain:
             answer = (
                 "Я умею: вычисления (12*(4+3)), время, заметки "
                 "(«заметка: текст», «заметки»), планы («план: задача»), "
-                "черновики навыков («навык: описание»), статус («статус») и обучение "
+                "черновики навыков («навык: описание»), Developer Mode («dev: help»), статус («статус») и обучение "
                 "(«обучить: greeting | добрый вечер»). "
                 "Свободные вопросы обрабатываются локальной языковой моделью, "
                 "если она установлена."
