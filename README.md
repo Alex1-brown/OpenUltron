@@ -93,6 +93,7 @@ dev: create my_android_app android
 dev: files my_android_app
 dev: read my_python_app src/main.py
 dev: write my_python_app src/main.py :: print("Hello")
+dev: approve-write my_python_app src/main.py :: print("Updated")
 dev: test my_python_app
 dev: approve test my_python_app
 dev: approve compile my_python_app
