@@ -101,5 +101,31 @@ class BrainIntegrationTests(unittest.TestCase):
         self.assertEqual(self.memory.get_notes(), ["проверить интеграцию"])
 
 
+    def test_memory_retrieves_topic_older_than_recent_window(self):
+        self.memory.remember("user", "Обсудим алгоритм бинарного поиска")
+        self.memory.remember("assistant", "Бинарный поиск работает на отсортированном массиве за O(log n).")
+        for index in range(45):
+            self.memory.remember("user", f"Независимая тема номер {index} о погоде")
+            self.memory.remember("assistant", f"Ответ о погоде номер {index}.")
+        self.memory.remember("user", "Вернись к алгоритму бинарного поиска")
+        context = self.memory.get_relevant_history("Объясни алгоритм бинарного поиска", limit=8)
+        self.assertTrue(any("бинарного поиска" in turn["content"].lower() for turn in context))
+        self.assertTrue(any("отсортированном массиве" in turn["content"].lower() for turn in context))
+
+    def test_memory_does_not_attach_unrelated_recent_topic_to_new_question(self):
+        self.memory.remember("user", "Продолжаем OpenUltron и LoRA обучение")
+        self.memory.remember("assistant", "Обсуждали адаптер и облачный GPU.")
+        self.memory.remember("user", "Новый вопрос: как устроен фотосинтез?")
+        context = self.memory.get_relevant_history("Как устроен фотосинтез?", limit=8)
+        self.assertEqual(context, [])
+
+    def test_memory_fts_index_tracks_new_turns(self):
+        self.memory.remember("user", "Разберём Python декораторы")
+        self.memory.remember("assistant", "Декоратор оборачивает функцию и расширяет её поведение.")
+        context = self.memory.get_relevant_history("Объясни Python декораторы", limit=8)
+        self.assertTrue(context)
+        self.assertIn("Декоратор", context[-1]["content"])
+
+
 if __name__ == "__main__":
     unittest.main()
