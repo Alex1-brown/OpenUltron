@@ -68,6 +68,26 @@ class BrainIntegrationTests(unittest.TestCase):
             ],
         )
 
+    def test_memory_does_not_leak_unrelated_previous_topic(self):
+        self.memory.remember("user", "Давай продолжим проект OpenUltron")
+        self.memory.remember("assistant", "Мы обсуждали локальную модель и память.")
+        self.memory.remember("user", "Что такое фотосинтез?")
+        context = self.memory.get_relevant_history("Что такое фотосинтез?", limit=8)
+        self.assertEqual(context, [])
+
+    def test_memory_retrieves_relevant_topic_after_restart(self):
+        self.memory.remember("user", "Продолжаем проект OpenUltron и локальную модель")
+        self.memory.remember("assistant", "Обсуждали Qwen и локальную память.")
+        context = self.memory.get_relevant_history("Вернёмся к OpenUltron и модели", limit=8)
+        self.assertEqual(len(context), 2)
+        self.assertEqual(context[0]["role"], "user")
+
+    def test_short_follow_up_keeps_recent_context(self):
+        self.memory.remember("user", "Как устроена память OpenUltron?")
+        self.memory.remember("assistant", "Она хранит историю в SQLite.")
+        context = self.memory.get_relevant_history("А как это работает?", limit=8)
+        self.assertEqual(len(context), 2)
+
     def test_builtin_command_still_works_without_local_model(self):
         with patch("openultron.brain.TinyIntentModel", UnknownIntentModel), patch(
             "openultron.brain.LocalLLM", MissingLocalLLM
