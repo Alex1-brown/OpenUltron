@@ -119,7 +119,7 @@ class OpenUltronBrain:
                             if not proposed:
                                 raise DeveloperModeError("Модель вернула пустое предложение изменений.")
                             answer = self.developer.write_file(workspace_name, proposal_path, proposed)
-                            answer += "\nОригинал не изменён. Проверь proposal-файл; для применения используй «dev: approve-revision NAME PATH».
+                            answer += "\nОригинал не изменён. Проверь proposal-файл; для применения используй «dev: approve-revision NAME PATH»."
                 elif action == "approve-revision" and len(parts) == 4:
                     workspace_name, relative_path = parts[2], parts[3]
                     proposed = self.developer.read_file(workspace_name, relative_path + ".proposal")
