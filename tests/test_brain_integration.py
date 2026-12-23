@@ -78,6 +78,7 @@ class BrainIntegrationTests(unittest.TestCase):
     def test_memory_retrieves_relevant_topic_after_restart(self):
         self.memory.remember("user", "Продолжаем проект OpenUltron и локальную модель")
         self.memory.remember("assistant", "Обсуждали Qwen и локальную память.")
+        self.memory.remember("user", "Вернёмся к OpenUltron и модели")
         context = self.memory.get_relevant_history("Вернёмся к OpenUltron и модели", limit=8)
         self.assertEqual(len(context), 2)
         self.assertEqual(context[0]["role"], "user")
@@ -85,6 +86,7 @@ class BrainIntegrationTests(unittest.TestCase):
     def test_short_follow_up_keeps_recent_context(self):
         self.memory.remember("user", "Как устроена память OpenUltron?")
         self.memory.remember("assistant", "Она хранит историю в SQLite.")
+        self.memory.remember("user", "А как это работает?")
         context = self.memory.get_relevant_history("А как это работает?", limit=8)
         self.assertEqual(len(context), 2)
 
