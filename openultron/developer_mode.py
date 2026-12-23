@@ -131,6 +131,16 @@ class DeveloperMode:
             raise DeveloperModeError("Доступ за пределами рабочей области запрещён.")
         return candidate
 
+    def list_files(self, name: str, limit: int = 200) -> list[str]:
+        root = self.workspace(name)
+        found = []
+        for path in sorted(root.rglob('*')):
+            if path.is_file() and not any(part in {'.git', '.gradle', 'build', '.idea'} for part in path.parts):
+                found.append(path.relative_to(root).as_posix())
+                if len(found) >= max(1, min(int(limit), 500)):
+                    break
+        return found
+
     def read_file(self, name: str, relative_path: str) -> str:
         path = self._safe_file(name, relative_path)
         if not path.is_file():
