@@ -92,9 +92,16 @@ class Memory:
         query = (message or "").strip().lower()
         if not query:
             return []
-        is_follow_up = any(
-            cue in query for cue in _FOLLOW_UP_CUES
-        )
+        # Match follow-up markers at the beginning only. A standalone question
+        # such as "Что это за растение?" must not inherit the previous topic.
+        is_follow_up = query.startswith((
+            "продолж", "дальше", "а теперь", "а как", "а почему", "а что насчет",
+            "а что насчёт", "тогда", "в этом случае", "это ", "этот ", "эта ",
+            "эти ", "его ", "ее ", "её ", "их ", "там ", "такой ", "так ",
+            "тот же", "предыдущ", "как ты сказал", "ты говорил", "вернемся",
+            "вернёмся", "continue", "go on", "what about", "and how",
+            "why is that", "that one",
+        ))
         if is_follow_up:
             return recent[-limit:]
 
