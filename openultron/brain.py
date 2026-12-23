@@ -77,7 +77,7 @@ class OpenUltronBrain:
                     answer = self.developer.create_workspace(parts[2], parts[3].lower())
                 elif action == "files" and len(parts) == 3:
                     files = self.developer.list_files(parts[2])
-                    answer = "\\n".join(files) if files else "Файлы пока отсутствуют."
+                    answer = "\n".join(files) if files else "Файлы пока отсутствуют."
                 elif action in {"test", "compile", "git-status", "git-remote", "git-log"} and len(parts) == 3:
                     task = {"test": "python-tests", "compile": "python-compile", "git-status": "git-status", "git-remote": "git-remote", "git-log": "git-log"}[action]
                     answer = self.developer.run_task(parts[2], task)
