@@ -57,9 +57,23 @@ python train_intents.py training_examples.jsonl
 
 The same script can run on a local computer, Google Colab, or Kaggle Notebook. This current model is CPU-friendly; a cloud GPU is not needed. Cloud notebooks are useful for experiments with larger datasets or future neural-network versions, but their free compute quotas and availability can change. Do not upload private conversations or personal data to public notebooks.
 
-## Cloud language-model training (optional)
+## Model evaluation and cloud training
 
-A separate Kaggle workflow is available in [cloud_training/README.md](cloud_training/README.md), with a ready-to-import notebook at [cloud_training/OpenUltron_Kaggle_LoRA.ipynb](cloud_training/OpenUltron_Kaggle_LoRA.ipynb). It fine-tunes Qwen2.5-0.5B-Instruct using LoRA. This is an experimental adapter only; it does not yet change the desktop assistant. The base model is still required to use the adapter. Review the model card and license before redistribution.
+A fixed bilingual holdout benchmark lives in `benchmarks/heldout.jsonl`. Run it against the base model and again against a candidate adapter, saving separate result files:
+
+```bash
+python -m openultron.benchmarks.evaluate_model --cases benchmarks/heldout.jsonl --output base-results.json
+```
+
+The benchmark covers instruction following, logic, arithmetic, Python, algorithms, Russian/English behavior, context separation, uncertainty, debugging, and safe tool use. Keyword coverage is only a weak heuristic; review the saved answers manually. Never train on the held-out benchmark.
+
+Original starter training examples and a separate holdout set are in `training/`. The LoRA trainer now requires both `--data` and `--eval-data`, rejects duplicate user prompts across the two files, evaluates at each epoch, and restores the checkpoint with the best holdout loss. Example:
+
+```bash
+python openultron/cloud_training/train_lora.py --data training/openultron_seed_train.jsonl --eval-data training/openultron_seed_eval.jsonl --output openultron-qwen-adapter
+```
+
+The optional cloud workflow and its safety rules are documented in [cloud_training/README.md](openultron/cloud_training/README.md), with a ready-to-import Kaggle notebook at [cloud_training/OpenUltron_Kaggle_LoRA.ipynb](openultron/cloud_training/OpenUltron_Kaggle_LoRA.ipynb). It produces a LoRA adapter, not a standalone model. The base model remains required. Review the model card and license before redistribution.
 
 ## Optional offline language model
 
