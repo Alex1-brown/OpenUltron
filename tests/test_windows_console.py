@@ -4,7 +4,7 @@ from openultron.app import _configure_console
 
 
 class WindowsConsoleTests(unittest.TestCase):
-    def test_console_encoding_errors_are_replaced_not_raised(self):
+    def test_console_uses_utf8_and_replaces_encoding_errors(self):
         class FakeStream:
             def __init__(self):
                 self.kwargs = None
@@ -16,8 +16,9 @@ class WindowsConsoleTests(unittest.TestCase):
         stderr = FakeStream()
         with patch("openultron.app.sys.stdout", stdout), patch("openultron.app.sys.stderr", stderr):
             _configure_console()
-        self.assertEqual(stdout.kwargs, {"errors": "replace"})
-        self.assertEqual(stderr.kwargs, {"errors": "replace"})
+        expected = {"encoding": "utf-8", "errors": "replace"}
+        self.assertEqual(stdout.kwargs, expected)
+        self.assertEqual(stderr.kwargs, expected)
 
 
 if __name__ == "__main__":
