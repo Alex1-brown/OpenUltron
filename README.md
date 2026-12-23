@@ -81,7 +81,7 @@ The cloud LoRA training workflow is separate from the desktop prototype. For loc
 
 ## Safety and scope
 
-The skill generator creates draft files only. Static checks are not a secure sandbox, so untrusted generated code must not be executed. OpenUltron is an early hybrid prototype, not a self-aware system or a ChatGPT-level LLM. Its current model learns a small set of intent labels from examples; it does not learn broad world knowledge or generate fluent open-ended answers.
+The skill generator creates draft files only. Static checks are not a secure sandbox, so untrusted generated code must not be executed. Developer Mode is also not an OS-level sandbox; review projects before running tests or builds. OpenUltron is an early hybrid prototype, not a self-aware system or a ChatGPT-level LLM. Its current model learns a small set of intent labels from examples; it does not learn broad world knowledge or generate fluent open-ended answers.
 
 ## Cloud training requests and adapter updates
 
