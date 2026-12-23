@@ -73,7 +73,7 @@ Original starter training examples and a separate holdout set are in `training/`
 python openultron/cloud_training/train_lora.py --data training/openultron_seed_train.jsonl --eval-data training/openultron_seed_eval.jsonl --output openultron-qwen-adapter
 ```
 
-The optional cloud workflow and its safety rules are documented in [cloud_training/README.md](openultron/cloud_training/README.md), with a ready-to-import Kaggle notebook at [cloud_training/OpenUltron_Kaggle_LoRA.ipynb](openultron/cloud_training/OpenUltron_Kaggle_LoRA.ipynb). It produces a LoRA adapter, not a standalone model. The base model remains required. Review the model card and license before redistribution.
+The optional cloud workflow and its safety rules are documented in [cloud_training/README.md](openultron/cloud_training/README.md), with a ready-to-import Kaggle notebook at [cloud_training/OpenUltron_Kaggle_LoRA.ipynb](openultron/cloud_training/OpenUltron_Kaggle_LoRA.ipynb). For an optional command-line connection, see [KAGGLE_CLI.md](openultron/cloud_training/KAGGLE_CLI.md): it prepares a private Kaggle dataset and GPU notebook, then provides separate explicit commands to upload, launch, check status, and download results. Preparation does not upload files or start training. It produces a LoRA adapter, not a standalone model. The base model remains required. Review the model card and license before redistribution.
 
 ## Optional offline language model
 
