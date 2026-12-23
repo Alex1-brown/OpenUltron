@@ -17,8 +17,8 @@ https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct
 
 1. Open https://www.kaggle.com/code and create a notebook.
 2. In notebook Settings, select an available GPU accelerator. Free GPU availability and quotas can change.
-3. Prepare a UTF-8 JSONL dataset named \`train.jsonl\` with at least 20 varied examples. A few examples are not enough for useful fine-tuning.
-4. Upload the dataset to Kaggle as a private dataset, then add it to the notebook using **Add Input**.
+3. Prepare two UTF-8 JSONL files: a training file with at least 20 varied examples and a separate holdout file. The repository includes starter files in `training/`; keep the evaluation file out of the training dataset.
+4. Upload both files to a private Kaggle dataset, then add it to the notebook using **Add Input**. Do not upload private chat history or secrets.
 5. Clone this public repository in a notebook cell:
 
    \`\`\`bash
@@ -67,3 +67,12 @@ Use original or appropriately licensed material. Do not upload private conversat
 - This workflow saves a LoRA adapter, not a merged standalone model. The base model is still required at inference time.
 - Cloud notebook sessions and free GPU quotas are limited and can change. Save outputs before the session ends.
 - The existing desktop app remains unchanged until the adapter is separately integrated and tested.
+
+
+## Other cloud GPU options
+
+- **Kaggle Notebooks**: practical for experiments when a GPU accelerator is available; free availability and quotas can change.
+- **Google Colab**: convenient notebook-based training, but free GPU access, runtime length, and availability are dynamic rather than guaranteed.
+- **Runpod**: rented cloud GPUs for more predictable jobs; it is paid, metered by usage, and storage can add cost. Set a spending limit and stop the instance after training.
+
+OpenUltron currently documents and prepares the Kaggle workflow; it does not yet connect to these providers through an API. The local app remains offline-first. Cloud training is an optional, explicitly approved maintenance action, not a background behavior.
