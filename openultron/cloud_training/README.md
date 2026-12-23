@@ -35,9 +35,9 @@ https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct
 
    \`\`\`bash
    !python /kaggle/working/OpenUltron/openultron/cloud_training/train_lora.py \
-     --data /kaggle/input/YOUR_DATASET/train.jsonl \
+     --data /kaggle/input/YOUR_DATASET/openultron_seed_train.jsonl \
+     --eval-data /kaggle/input/YOUR_DATASET/openultron_seed_eval.jsonl \
      --output /kaggle/working/openultron-qwen-adapter \
-     --epochs 3
    \`\`\`
 
 8. Download the \`openultron-qwen-adapter\` output folder from the notebook's output files. Keep it private if the dataset contains private material.
