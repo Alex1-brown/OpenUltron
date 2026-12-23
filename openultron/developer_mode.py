@@ -15,8 +15,8 @@ from pathlib import Path
 MAX_TEXT_BYTES = 1_000_000
 NAME_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}$")
 ALLOWED_TASKS = {
-    "python-tests", "python-compile", "git-status", "git-diff",
-    "android-test", "android-build",
+    "python-tests", "python-compile", "git-status", "git-diff", "git-remote", "git-log",
+    "git-init", "git-fetch", "git-pull", "git-push", "android-test", "android-build",
 }
 
 
@@ -175,7 +175,7 @@ class DeveloperMode:
         if task not in ALLOWED_TASKS:
             raise DeveloperModeError(f"Команда «{task}» не разрешена. Доступно: {', '.join(sorted(ALLOWED_TASKS))}.")
         root = self.workspace(name)
-        if task in {"python-tests", "python-compile", "android-test", "android-build"} and not approved:
+        if task in {"python-tests", "python-compile", "git-init", "git-fetch", "git-pull", "git-push", "android-test", "android-build"} and not approved:
             return "ТРЕБУЕТСЯ ПОДТВЕРЖДЕНИЕ: выполнение тестов/сборки запускает код проекта. Повтори команду с явным подтверждением."
         if task == "python-tests":
             if not (root / "tests").is_dir():
@@ -187,6 +187,18 @@ class DeveloperMode:
             command = ["git", "status", "--short", "--branch"]
         elif task == "git-diff":
             command = ["git", "diff", "--"]
+        elif task == "git-remote":
+            command = ["git", "remote", "-v"]
+        elif task == "git-log":
+            command = ["git", "log", "-5", "--oneline"]
+        elif task == "git-init":
+            command = ["git", "init"]
+        elif task == "git-fetch":
+            command = ["git", "fetch", "--all"]
+        elif task == "git-pull":
+            command = ["git", "pull", "--ff-only"]
+        elif task == "git-push":
+            command = ["git", "push"]
         else:
             if not (root / "settings.gradle.kts").is_file() and not (root / "settings.gradle").is_file():
                 raise DeveloperModeError("В выбранной папке не найден Gradle Android-проект.")
