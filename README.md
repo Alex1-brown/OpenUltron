@@ -134,3 +134,24 @@ python -m openultron.model_updates install /path/to/openultron-qwen-adapter
 ```
 
 The installer keeps the previous adapter in `models/adapter.previous`; restore it with `python -m openultron.model_updates rollback`. The base model in `models/base` is never replaced. The adapter must match Qwen2.5-0.5B-Instruct. Installing an adapter requires a local copy of that adapter; only the adapter is transferred for each update.
+
+
+## Memory backup and restore
+
+Conversation history and notes can be backed up safely with SQLite's online
+backup API. Create a backup with:
+
+```bash
+python -m openultron.memory_backup backup
+```
+
+Restore with:
+
+```bash
+python -m openultron.memory_backup restore ./openultron-memory.bak
+```
+
+Before replacing an existing database, restore keeps a timestamped safety
+copy. Backups contain private conversations and notes: keep them secure and
+never commit them to Git. See
+[the backup guide](openultron/cloud_training/MEMORY_BACKUP.md) for details.
