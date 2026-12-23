@@ -74,7 +74,9 @@ class OpenUltronBrain:
                 "Память: локальная SQLite.\n"
                 "Облачные API: не используются."
             )
-        elif intent == "help" or low in {"help", "помощь", "что ты умеешь"}:
+        # Help is an explicit command. Do not let the tiny intent classifier
+        # turn unrelated questions (for example, "что такое гравитация?") into help.
+        elif low in {"help", "помощь", "что ты умеешь"}:
             answer = (
                 "Я умею: вычисления (12*(4+3)), время, заметки "
                 "(«заметка: текст», «заметки»), планы («план: задача»), "
@@ -95,16 +97,16 @@ class OpenUltronBrain:
             timestamp = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %Z")
             answer = f"Локальное время компьютера: {timestamp}"
         elif intent == "calculate":
-            expr = re.sub(r"^(посчитай|вычисли|calculate)\s*", "", message, flags=re.I)
+            expr = re.sub(r"^(посчитай|вычисли|calculate)\\s*", "", message, flags=re.I)
             try:
                 answer = f"Результат: {safe_calculate(expr)}"
             except Exception as exc:
                 answer = f"Не удалось вычислить: {exc}"
         elif low.startswith("план:"):
-            answer = "План:\n" + "\n".join(f"{i+1}. {step}" for i, step in enumerate(make_plan(message.split(":", 1)[1])))
+            answer = "План:\\n" + "\\n".join(f"{i+1}. {step}" for i, step in enumerate(make_plan(message.split(":", 1)[1])))
         elif low.startswith("навык:"):
             answer = self.skills.propose(message.split(":", 1)[1].strip())
-        elif intent == "greeting":
+        elif intent == "greeting" and low in {"привет", "здравствуй", "здравствуйте", "hello", "добрый день"}:
             answer = "Здравствуйте. Я работаю локально. Напишите «помощь»."
         else:
             try:
